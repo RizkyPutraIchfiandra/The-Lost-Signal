@@ -72,9 +72,11 @@ describe('promptFor', () => {
 const PROBES: Record<string, Vec2> = {
   'reception-signin': { x: 0.9, z: 7.3 },
   'reception-closure-notice': { x: 1.6, z: 7.4 },
+  'reception-recorder': { x: 1.5, z: 7.2 },
   'corridor-fuse-panel': { x: -2.05, z: -2.4 },
   'control-receiver': { x: -5.4, z: -6.9 },
   'control-archive-terminal': { x: 0.6, z: -9.4 },
+  'control-recorder': { x: 1, z: -6.3 },
   'control-maintenance-note': { x: -5.6, z: -9.4 },
 };
 

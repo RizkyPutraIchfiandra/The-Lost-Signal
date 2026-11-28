@@ -7,11 +7,13 @@ import {
   type EvidenceId,
 } from '../content/chapter1/evidence';
 import type { EvidenceStore } from '../evidence/store';
+import type { ObjectiveStatus } from '../narrative/objectives';
 
 const PANEL_ID = 'ui-journal';
 
 export interface JournalPanelOptions {
   readonly store: EvidenceStore;
+  readonly objectives: () => readonly ObjectiveStatus[];
   readonly onClose: () => void;
 }
 
@@ -25,7 +27,7 @@ function asEntry(id: EvidenceId): EvidenceEntry | null {
 
 export function showJournalPanel(options: JournalPanelOptions): void {
   hideJournalPanel();
-  const { store, onClose } = options;
+  const { store, objectives, onClose } = options;
 
   const panel = document.createElement('section');
   panel.id = PANEL_ID;
@@ -101,6 +103,9 @@ export function showJournalPanel(options: JournalPanelOptions): void {
   inferences.className = 'journal__inferences';
   inferences.setAttribute('aria-live', 'polite');
 
+  const objectiveList = document.createElement('div');
+  objectiveList.className = 'journal__objectives';
+
   const close = document.createElement('button');
   close.type = 'button';
   close.className = 'panel__button';
@@ -108,7 +113,7 @@ export function showJournalPanel(options: JournalPanelOptions): void {
 
   board.append(boardLabel, slots, boardActions);
   body.append(list, detail);
-  panel.append(title, count, body, board, feedback, inferences, close);
+  panel.append(title, count, body, board, feedback, inferences, objectiveList, close);
   (document.getElementById('app') ?? document.body).append(panel);
 
   let pinnedA: EvidenceId | null = null;
@@ -188,6 +193,22 @@ export function showJournalPanel(options: JournalPanelOptions): void {
     count.textContent = `EVIDENCE ${store.state().evidence.length} / ${EVIDENCE.length}`;
   }
 
+  function paintObjectives(): void {
+    objectiveList.replaceChildren();
+    const heading = document.createElement('p');
+    heading.className = 'journal__label';
+    heading.textContent = 'CHAPTER OBJECTIVES';
+    objectiveList.append(heading);
+
+    for (const objective of objectives()) {
+      const item = document.createElement('p');
+      item.className = 'journal__objective';
+      item.dataset.done = objective.done ? 'true' : 'false';
+      item.textContent = `${objective.done ? 'DONE' : 'OPEN'} — ${objective.label}`;
+      objectiveList.append(item);
+    }
+  }
+
   function paint(): void {
     for (const [id, button] of buttons) {
       button.setAttribute('aria-pressed', id === pinnedA || id === pinnedB ? 'true' : 'false');
@@ -195,6 +216,7 @@ export function showJournalPanel(options: JournalPanelOptions): void {
     paintSlots();
     paintDetail();
     paintInferences();
+    paintObjectives();
     paintCount();
   }
 

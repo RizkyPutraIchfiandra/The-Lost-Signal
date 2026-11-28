@@ -412,6 +412,23 @@ body {
   color: #cfe3ee;
 }
 
+.journal__objectives {
+  width: min(92vw, 46rem);
+  margin-top: 0.8rem;
+  text-align: left;
+}
+
+.journal__objective {
+  margin: 0.2rem 0;
+  font-size: 0.76rem;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.journal__objective[data-done='true'] {
+  color: #cfe3ee;
+}
+
 @media (max-width: 640px) {
   .journal__body {
     grid-template-columns: 1fr;

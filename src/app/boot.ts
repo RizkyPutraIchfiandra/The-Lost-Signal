@@ -6,6 +6,13 @@ import {
   zoneAt,
   type InteractableSpec,
 } from '../content/chapter1/rooms';
+import {
+  CHAPTER_REVEAL,
+  INVESTIGATOR_CALLSIGN,
+  OPENING_TRANSMISSION,
+  audioLogById,
+} from '../content/chapter1/narrative';
+import { chapterReady, objectiveStatuses, type ChapterProgress } from '../narrative/objectives';
 import { createDebugOverlay, type DebugOverlay } from '../core/debug';
 import { startLoop } from '../core/loop';
 import type { Vec2 } from '../core/geometry';
@@ -116,7 +123,17 @@ export function boot(root: HTMLElement): GameHandle {
   let lastAction = 'none';
   let target: InteractableSpec | null = null;
   let powerOn = false;
+  let revealSeen = false;
   let firstFrame = true;
+
+  function chapterProgress(): ChapterProgress {
+    return {
+      power: powerOn,
+      receiver: tuningPuzzle.state().solved,
+      archive: archivePuzzle.state().solved,
+      archiveLink: evidenceStore.state().connections.includes('link-array-archive'),
+    };
+  }
 
   fusePuzzle.subscribe((event) => {
     if (event.puzzleId !== FUSE_PUZZLE_ID) return;
@@ -146,9 +163,50 @@ export function boot(root: HTMLElement): GameHandle {
     if (next === target) return;
     target = next;
     // A puzzle panel is not plain text, so its prompt says what E really does.
-    const prompt = promptFor(target, target?.puzzle === undefined ? 'Inspect' : 'Use');
+    const verb =
+      target?.puzzle !== undefined ? 'Use' : target?.audioLogId !== undefined ? 'Listen' : 'Inspect';
+    const prompt = promptFor(target, verb);
     if (prompt === null) hidePrompt();
     else showPrompt(prompt);
+  }
+
+  function presentReveal(): void {
+    const next = reduceFocus(focus, 'openReveal');
+    if (next.mode === focus.mode) return;
+    focus = next;
+    input.exitLock();
+    ambience.setActive(false);
+    setTarget(null);
+    hidePanel();
+    hideJournalPanel();
+    showPanel({
+      title: CHAPTER_REVEAL.title,
+      body: [
+        `— ${CHAPTER_REVEAL.label} · ${CHAPTER_REVEAL.timestamp} · ${CHAPTER_REVEAL.frequency} —`,
+        ...CHAPTER_REVEAL.transcript,
+        '',
+        CHAPTER_REVEAL.closing,
+      ],
+      hint: 'Chapter 1 is complete. Close to return to the station.',
+      actions: [{ label: 'Close', onSelect: closeReveal }],
+    });
+    lastAction = 'reveal';
+  }
+
+  function maybePresentReveal(): void {
+    if (revealSeen || focus.mode !== 'playing' || !chapterReady(chapterProgress())) return;
+    presentReveal();
+  }
+
+  function closeReveal(): void {
+    const next = reduceFocus(focus, 'closeReveal');
+    if (next.mode === focus.mode) return;
+    focus = next;
+    revealSeen = true;
+    hidePanel();
+    input.requestLock();
+    ambience.setActive(true);
+    lastAction = 'chapter-end';
   }
 
   function inspect(item: InteractableSpec): void {
@@ -160,9 +218,18 @@ export function boot(root: HTMLElement): GameHandle {
     input.exitLock();
     ambience.setActive(false);
     setTarget(null);
+    const audio = item.audioLogId === undefined ? undefined : audioLogById(item.audioLogId);
     showPanel({
-      title: item.label,
-      body: item.details,
+      title: audio?.title ?? item.label,
+      body:
+        audio === undefined
+          ? item.details
+          : [
+              `— ${audio.title} · ${audio.timestamp} —`,
+              ...audio.transcript,
+              '',
+              audio.source,
+            ],
       hint: 'Press E or Return to continue.',
       actions: [{ label: 'Back', onSelect: closeInspect }],
     });
@@ -178,6 +245,7 @@ export function boot(root: HTMLElement): GameHandle {
     input.requestLock();
     ambience.setActive(true);
     lastAction = 'closed';
+    maybePresentReveal();
   }
 
   /** Both puzzles share one focus mode, so one guard serves both. */
@@ -223,6 +291,7 @@ export function boot(root: HTMLElement): GameHandle {
     input.requestLock();
     ambience.setActive(true);
     lastAction = 'closed';
+    maybePresentReveal();
   }
 
   function requestResume(): void {
@@ -232,6 +301,7 @@ export function boot(root: HTMLElement): GameHandle {
     hidePanel();
     input.requestLock();
     ambience.setActive(true);
+    maybePresentReveal();
   }
 
   function openPause(note?: string): void {
@@ -265,7 +335,11 @@ export function boot(root: HTMLElement): GameHandle {
       input.exitLock();
       ambience.setActive(false);
       setTarget(null);
-      showJournalPanel({ store: evidenceStore, onClose: toggleJournal });
+      showJournalPanel({
+        store: evidenceStore,
+        objectives: () => objectiveStatuses(chapterProgress()),
+        onClose: toggleJournal,
+      });
       lastAction = 'journal';
       return;
     }
@@ -274,6 +348,7 @@ export function boot(root: HTMLElement): GameHandle {
     input.requestLock();
     ambience.setActive(true);
     lastAction = 'closed';
+    maybePresentReveal();
   }
 
   const input = createInput(canvas, {
@@ -403,7 +478,14 @@ export function boot(root: HTMLElement): GameHandle {
 
   showPanel({
     title: 'THE LOST SIGNAL',
-    body: CONTROLS,
+    body: [
+      `— ${OPENING_TRANSMISSION.label} · ${OPENING_TRANSMISSION.frequency} —`,
+      ...OPENING_TRANSMISSION.transcript,
+      '',
+      `Assigned investigator: ${INVESTIGATOR_CALLSIGN}`,
+      '',
+      ...CONTROLS,
+    ],
     hint: 'Click Begin to capture mouse look. Esc pauses at any time.',
     actions: [{ label: 'Begin', onSelect: requestResume }],
   });

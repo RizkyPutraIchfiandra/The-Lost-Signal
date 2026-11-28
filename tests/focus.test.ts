@@ -6,6 +6,7 @@ const paused: FocusState = { mode: 'paused' };
 const journal: FocusState = { mode: 'journal' };
 const inspecting: FocusState = { mode: 'inspect' };
 const puzzle: FocusState = { mode: 'puzzle' };
+const reveal: FocusState = { mode: 'reveal' };
 
 describe('reduceFocus', () => {
   it('pauses from playing', () => {
@@ -81,6 +82,19 @@ describe('reduceFocus', () => {
   it('ignores a lock loss during inspection; the mouse is already released', () => {
     expect(reduceFocus(inspecting, 'lockLost')).toBe(inspecting);
   });
+
+  it('opens the chapter reveal only from playing and closes back to playing', () => {
+    expect(reduceFocus(playing, 'openReveal')).toEqual({ mode: 'reveal' });
+    expect(reduceFocus(reveal, 'closeReveal')).toEqual({ mode: 'playing' });
+    expect(reduceFocus(journal, 'openReveal')).toBe(journal);
+    expect(reduceFocus(playing, 'closeReveal')).toBe(playing);
+  });
+
+  it('lets Esc pause out of the reveal but keeps it modal to journal and resume', () => {
+    expect(reduceFocus(reveal, 'pause')).toEqual({ mode: 'paused' });
+    expect(reduceFocus(reveal, 'toggleJournal')).toBe(reveal);
+    expect(reduceFocus(reveal, 'resume')).toBe(reveal);
+  });
 });
 
 describe('holdsPointerLock', () => {
@@ -90,5 +104,6 @@ describe('holdsPointerLock', () => {
     expect(holdsPointerLock('journal')).toBe(false);
     expect(holdsPointerLock('inspect')).toBe(false);
     expect(holdsPointerLock('puzzle')).toBe(false);
+    expect(holdsPointerLock('reveal')).toBe(false);
   });
 });

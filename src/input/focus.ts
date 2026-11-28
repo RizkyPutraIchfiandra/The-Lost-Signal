@@ -1,4 +1,4 @@
-export type FocusMode = 'playing' | 'paused' | 'journal' | 'inspect' | 'puzzle';
+export type FocusMode = 'playing' | 'paused' | 'journal' | 'inspect' | 'puzzle' | 'reveal';
 
 export type FocusEvent =
   | 'pause'
@@ -8,7 +8,9 @@ export type FocusEvent =
   | 'inspect'
   | 'closeInspect'
   | 'openPuzzle'
-  | 'closePuzzle';
+  | 'closePuzzle'
+  | 'openReveal'
+  | 'closeReveal';
 
 export interface FocusState {
   readonly mode: FocusMode;
@@ -39,6 +41,10 @@ export function reduceFocus(state: FocusState, event: FocusEvent): FocusState {
       return state.mode === 'playing' ? { mode: 'puzzle' } : state;
     case 'closePuzzle':
       return state.mode === 'puzzle' ? { mode: 'playing' } : state;
+    case 'openReveal':
+      return state.mode === 'playing' ? { mode: 'reveal' } : state;
+    case 'closeReveal':
+      return state.mode === 'reveal' ? { mode: 'playing' } : state;
   }
 }
 

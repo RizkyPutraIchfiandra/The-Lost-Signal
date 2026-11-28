@@ -1,6 +1,7 @@
 import { aabbFromCenter, type Aabb } from '../../core/geometry';
 import type { Interactable } from '../../interaction/targeting';
 import type { EvidenceId } from './evidence';
+import type { AudioLogId } from './narrative';
 import type { ArchivePuzzleId } from '../../puzzles/archive';
 import type { FusePuzzleId } from '../../puzzles/fuse';
 import type { TuningPuzzleId } from '../../puzzles/tuning';
@@ -29,6 +30,8 @@ export interface InteractableSpec extends Interactable {
   readonly puzzle?: FusePuzzleId | TuningPuzzleId | ArchivePuzzleId;
   /** Present when reading the object also files an evidence record. */
   readonly evidenceId?: EvidenceId;
+  /** Present when using the object plays a transcript-only audio log. */
+  readonly audioLogId?: AudioLogId;
   readonly x: number;
   readonly y: number;
   readonly z: number;
@@ -156,6 +159,13 @@ export const INTERACTABLES: readonly InteractableSpec[] = [
     x: 2.75, y: 1.55, z: 7.4, width: 0.06, height: 0.6, depth: 0.45,
   },
   {
+    id: 'reception-recorder',
+    label: 'Reception recorder',
+    audioLogId: 'audio-reception-2341',
+    details: [],
+    x: 1.55, y: 1.16, z: 6.35, width: 0.32, height: 0.16, depth: 0.24,
+  },
+  {
     id: 'corridor-fuse-panel',
     label: 'Fuse panel',
     puzzle: 'fuse-routing',
@@ -184,6 +194,13 @@ export const INTERACTABLES: readonly InteractableSpec[] = [
       'A maintenance line repeats beneath it: "Signal archive locked after 23:12."',
     ],
     x: 0.6, y: 1.3, z: -10.6, width: 1.4, height: 0.08, depth: 0.6,
+  },
+  {
+    id: 'control-recorder',
+    label: 'Array control recorder',
+    audioLogId: 'audio-control-2316',
+    details: [],
+    x: 1, y: 0.92, z: -7.2, width: 0.32, height: 0.16, depth: 0.24,
   },
   {
     id: 'control-maintenance-note',
