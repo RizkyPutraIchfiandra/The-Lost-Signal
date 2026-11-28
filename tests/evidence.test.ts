@@ -50,6 +50,14 @@ describe('evidence content', () => {
     }
   });
 
+  it('lists both sides of every connection in related clues', () => {
+    for (const connection of CONNECTIONS) {
+      const [a, b] = connection.clues;
+      expect(evidenceById(a)?.relatedClueIds, `${a} -> ${b}`).toContain(b);
+      expect(evidenceById(b)?.relatedClueIds, `${b} -> ${a}`).toContain(a);
+    }
+  });
+
   it('looks up a pairing in either order', () => {
     const connection = CONNECTIONS[0];
     if (connection === undefined) throw new Error('no connections');

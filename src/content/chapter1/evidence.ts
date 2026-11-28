@@ -60,7 +60,7 @@ export const EVIDENCE = [
       'The archive record for 23:12 on 44.700 MHz matches the recovered header. Its routing header names a field investigator.',
     source: 'Control room — archive terminal',
     chapter: 1,
-    relatedClueIds: ['ev-receiver-transcript', 'ev-closure-notice'],
+    relatedClueIds: ['ev-receiver-transcript', 'ev-closure-notice', 'ev-signin-sheet'],
     transcript: recordById(ARCHIVE_TARGET_ID)?.body ?? [],
   },
 ] as const satisfies readonly EvidenceSpec[];
