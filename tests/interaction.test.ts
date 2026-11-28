@@ -62,6 +62,10 @@ describe('promptFor', () => {
   it('names the targeted object and its key', () => {
     expect(promptFor(catalog[0] ?? null)).toBe('E — Inspect Sign-in sheet');
   });
+
+  it('takes a verb so a puzzle panel does not advertise inspection', () => {
+    expect(promptFor(catalog[0] ?? null, 'Use')).toBe('E — Use Sign-in sheet');
+  });
 });
 
 /** One standing spot per clue, within reach and with a clear line of sight. */

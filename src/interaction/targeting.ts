@@ -29,6 +29,6 @@ export function resolveTarget<T extends Interactable>(
   return catalog.find((item) => item.id === nearest.interactableId) ?? null;
 }
 
-export function promptFor(target: Interactable | null): string | null {
-  return target === null ? null : `E — Inspect ${target.label}`;
+export function promptFor(target: Interactable | null, verb = 'Inspect'): string | null {
+  return target === null ? null : `E — ${verb} ${target.label}`;
 }

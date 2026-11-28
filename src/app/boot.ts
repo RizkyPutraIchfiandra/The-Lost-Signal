@@ -112,7 +112,8 @@ export function boot(root: HTMLElement): GameHandle {
   function setTarget(next: InteractableSpec | null): void {
     if (next === target) return;
     target = next;
-    const prompt = promptFor(target);
+    // A puzzle panel is not plain text, so its prompt says what E really does.
+    const prompt = promptFor(target, target?.puzzle === undefined ? 'Inspect' : 'Use');
     if (prompt === null) hidePrompt();
     else showPrompt(prompt);
   }
