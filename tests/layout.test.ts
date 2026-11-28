@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { INTERACTABLES, ROOM_BOXES, SPAWN, zoneAt } from '../src/content/chapter1/rooms';
+import {
+  INTERACTABLES,
+  ROOM_BOXES,
+  SPAWN,
+  collidersFor,
+  zoneAt,
+} from '../src/content/chapter1/rooms';
 import type { Aabb, Vec2 } from '../src/core/geometry';
 import { isBlocked } from '../src/player/collision';
-import { collidersFor } from '../src/rendering/world';
+import { PLAYER_RADIUS } from '../src/player/config';
 
-const RADIUS = 0.35;
+const RADIUS = PLAYER_RADIUS;
 const colliders: readonly Aabb[] = collidersFor(ROOM_BOXES);
 
 const STEP = 0.1;

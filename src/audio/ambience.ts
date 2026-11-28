@@ -5,7 +5,6 @@ export interface Ambience {
 }
 
 const ACTIVE_GAIN = 0.025;
-const IDLE_GAIN = 0.006;
 
 /**
  * Procedural room tone: a filtered low hum, no assets. It carries atmosphere
@@ -28,7 +27,7 @@ export function createAmbience(): Ambience {
     }
 
     const masterNode = context.createGain();
-    masterNode.gain.value = IDLE_GAIN;
+    masterNode.gain.value = 0;
     masterNode.connect(context.destination);
     master = masterNode;
 
@@ -68,13 +67,15 @@ export function createAmbience(): Ambience {
 
   return {
     setActive(active: boolean): void {
+      // Muting before the first gesture must not construct an AudioContext.
+      if (!active && context === null) return;
       const ctx = ensure();
       if (ctx === null || master === null) return;
       void ctx.resume().catch(() => undefined);
 
       const now = ctx.currentTime;
       master.gain.cancelScheduledValues(now);
-      master.gain.setTargetAtTime(active ? ACTIVE_GAIN : IDLE_GAIN, now, 0.5);
+      master.gain.setTargetAtTime(active ? ACTIVE_GAIN : 0, now, 0.5);
     },
 
     dispose(): void {

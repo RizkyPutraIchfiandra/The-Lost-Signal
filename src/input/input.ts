@@ -16,6 +16,7 @@ export interface InputHandlers {
   onToggleJournal(): void;
   onInteract(): void;
   onLockChange(locked: boolean): void;
+  onLockError(): void;
 }
 
 export interface Input {
@@ -78,6 +79,10 @@ export function createInput(canvas: HTMLElement, handlers: InputHandlers): Input
     handlers.onLockChange(document.pointerLockElement === canvas);
   };
 
+  const onLockError = (): void => {
+    handlers.onLockError();
+  };
+
   const axis = (): MoveInput => {
     const forward =
       (pressed.has('KeyW') || pressed.has('ArrowUp') ? 1 : 0) -
@@ -93,6 +98,7 @@ export function createInput(canvas: HTMLElement, handlers: InputHandlers): Input
   window.addEventListener('blur', onBlur);
   document.addEventListener('mousemove', onMouseMove);
   document.addEventListener('pointerlockchange', onLockChange);
+  document.addEventListener('pointerlockerror', onLockError);
 
   return {
     axis,
@@ -124,6 +130,7 @@ export function createInput(canvas: HTMLElement, handlers: InputHandlers): Input
       window.removeEventListener('blur', onBlur);
       document.removeEventListener('mousemove', onMouseMove);
       document.removeEventListener('pointerlockchange', onLockChange);
+      document.removeEventListener('pointerlockerror', onLockError);
       pressed.clear();
     },
   };

@@ -1,3 +1,5 @@
+import { aabbFromCenter, type Aabb } from '../../core/geometry';
+
 export type ZoneId = 'reception' | 'corridor' | 'control';
 
 export interface BoxSpec {
@@ -100,6 +102,13 @@ export const ROOM_BOXES: readonly BoxSpec[] = [
   { x: -2, z: -4.2, y: 3.1, width: 0.7, depth: 1.2, height: 0.06, color: 0x101a22, emissive: COOL_LIGHT, solid: false },
   { x: -2.5, z: -9, y: 3.1, width: 2.4, depth: 1.2, height: 0.06, color: 0x101a22, emissive: COOL_LIGHT, solid: false },
 ];
+
+/** Flat footprints only; non-solid pieces are decorative or overhead. */
+export function collidersFor(boxes: readonly BoxSpec[] = ROOM_BOXES): Aabb[] {
+  return boxes
+    .filter((box) => box.solid !== false)
+    .map((box) => aabbFromCenter(box.x, box.z, box.width, box.depth));
+}
 
 /** Light positions follow the fixtures, so the room never glows from nowhere. */
 export const ROOM_LIGHTS: readonly LightSpec[] = [

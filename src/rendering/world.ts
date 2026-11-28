@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { aabbFromCenter, type Aabb } from '../core/geometry';
+import type { Aabb } from '../core/geometry';
 import {
   ACCENT_COLOR,
   FLOOR,
@@ -8,7 +8,7 @@ import {
   ROOM_BOXES,
   ROOM_LIGHTS,
   SPAWN,
-  type BoxSpec,
+  collidersFor,
 } from '../content/chapter1/rooms';
 
 export interface World {
@@ -16,13 +16,6 @@ export interface World {
   readonly colliders: readonly Aabb[];
   readonly spawn: { readonly x: number; readonly z: number; readonly yaw: number };
   dispose(): void;
-}
-
-/** Flat footprints only; non-solid pieces are decorative or overhead. */
-export function collidersFor(boxes: readonly BoxSpec[]): Aabb[] {
-  return boxes
-    .filter((box) => box.solid !== false)
-    .map((box) => aabbFromCenter(box.x, box.z, box.width, box.depth));
 }
 
 /**

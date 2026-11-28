@@ -150,6 +150,15 @@ export function boot(root: HTMLElement): GameHandle {
       ambience.setActive(false);
       openPause('Mouse control was released. Click Resume to continue.');
     },
+    onLockError: () => {
+      // Chrome throttles re-lock right after Esc; stay paused instead of
+      // leaving the player in a game they cannot look around in.
+      const next = reduceFocus(focus, 'lockLost');
+      if (next.mode === focus.mode) return;
+      focus = next;
+      ambience.setActive(false);
+      openPause('Mouse control was not granted. Click Resume again.');
+    },
   });
 
   const resize = (): void => {
