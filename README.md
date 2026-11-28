@@ -10,6 +10,32 @@ A browser-based cinematic first-person 3D mystery puzzle game, developed with Op
 5. Send Prompt 00 from `PROMPTS.md` before asking it to code.
 6. Review its plan. Then proceed one milestone at a time.
 
+## Local development
+Requires Node 20.19+ (tested on 24.21.0) and a browser with WebGL2.
+
+```
+npm install
+npm run dev        # http://localhost:5173
+npm run typecheck  # tsc --noEmit, strict
+npm test           # vitest run
+npm run build      # typecheck + production bundle in dist/
+npm run preview    # serve the production build
+```
+
+On this machine `npm` resolves to a 0-byte stub in `C:\Windows\System32`, so call the real
+binary explicitly or fix `PATH` order:
+
+```
+& "C:\Program Files\nodejs\npm.cmd" install
+& "C:\Program Files\nodejs\npm.cmd" run dev
+```
+
+## Current status
+M0 scaffold only: Vite, strict TypeScript, Three.js, Vitest, and a boot that renders a single
+static scene with resize handling and explicit loading, WebGL2-unsupported, and context-loss
+fallbacks. No player input, movement, interaction, puzzles, narrative, audio, or saves exist yet.
+Do not describe the game as playable.
+
 ## Project quality strategy
 This pack is designed to improve output quality across models by requiring:
 - explicit project instructions (`AGENTS.md`)
