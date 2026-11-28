@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Aabb } from '../core/geometry';
 import type { RayPick } from '../interaction/targeting';
 import {
@@ -10,6 +11,7 @@ import {
   ROOM_LIGHTS,
   SPAWN,
   collidersFor,
+  type BoxSpec,
 } from '../content/chapter1/rooms';
 import { createFloorTexture } from './textures';
 
@@ -29,6 +31,20 @@ function interactableIdOf(object: THREE.Object3D): string | null {
   return typeof id === 'string' ? id : null;
 }
 
+function createBoxMaterial(spec: BoxSpec): THREE.MeshStandardMaterial {
+  return new THREE.MeshStandardMaterial({
+    color: spec.color,
+    roughness: spec.roughness ?? 0.7,
+    metalness: spec.metalness ?? 0.12,
+    ...(spec.emissive === undefined
+      ? {}
+      : {
+          emissive: spec.emissive,
+          emissiveIntensity: spec.emissiveIntensity ?? 0.55,
+        }),
+  });
+}
+
 /**
  * Chapter 1 environment. Geometry, lights, markers and colliders all come from
  * `content/chapter1/rooms.ts`, so the visible route cannot drift from the
@@ -42,6 +58,10 @@ export function createWorld(): World {
   const geometries: THREE.BufferGeometry[] = [];
   const materials: THREE.Material[] = [];
   const meshes: THREE.Mesh[] = [];
+  const boxGroups = new Map<
+    string,
+    { geometries: THREE.BufferGeometry[]; material: THREE.MeshStandardMaterial }
+  >();
 
   const floorGeometry = new THREE.PlaneGeometry(FLOOR.width, FLOOR.depth);
   const floorTexture = createFloorTexture();
@@ -60,23 +80,34 @@ export function createWorld(): World {
   meshes.push(floor);
 
   for (const spec of ROOM_BOXES) {
+    const key = [
+      spec.color,
+      spec.roughness ?? 0.7,
+      spec.metalness ?? 0.12,
+      spec.emissive ?? 0,
+      spec.emissive === undefined ? 0 : (spec.emissiveIntensity ?? 0.55),
+    ].join(':');
+    let group = boxGroups.get(key);
+    if (group === undefined) {
+      group = { geometries: [], material: createBoxMaterial(spec) };
+      boxGroups.set(key, group);
+    }
     const geometry = new THREE.BoxGeometry(spec.width, spec.height, spec.depth);
-    const material = new THREE.MeshStandardMaterial({
-      color: spec.color,
-      roughness: spec.roughness ?? 0.7,
-      metalness: spec.metalness ?? 0.12,
-      ...(spec.emissive === undefined
-        ? {}
-        : {
-            emissive: spec.emissive,
-            emissiveIntensity: spec.emissiveIntensity ?? 0.55,
-          }),
-    });
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.position.set(spec.x, spec.y ?? spec.height / 2, spec.z);
+    geometry.rotateY(spec.rotationY ?? 0);
+    geometry.translate(spec.x, spec.y ?? spec.height / 2, spec.z);
+    group.geometries.push(geometry);
+  }
+
+  // One mesh per material instead of one per prop keeps the draw-call budget
+  // flat as set dressing grows.
+  for (const group of boxGroups.values()) {
+    const merged = mergeGeometries(group.geometries);
+    for (const geometry of group.geometries) geometry.dispose();
+    if (merged === null) continue;
+    const mesh = new THREE.Mesh(merged, group.material);
     scene.add(mesh);
-    geometries.push(geometry);
-    materials.push(material);
+    geometries.push(merged);
+    materials.push(group.material);
     meshes.push(mesh);
   }
 
@@ -148,3 +179,4 @@ export function createWorld(): World {
     },
   };
 }
+
