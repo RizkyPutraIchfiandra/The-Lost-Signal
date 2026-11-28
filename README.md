@@ -31,18 +31,22 @@ binary explicitly or fix `PATH` order:
 ```
 
 ## Current status
-M1 and M2 are implemented: modular renderer, world, camera, focus machine, first-person
-controller with delta-time movement and wall sliding, pause, journal placeholder, and a
-`?debug=1` overlay reporting frame percentiles, draw calls, triangles, mode and position.
+M3 is implemented: a compact reception, connecting corridor and control room built from one data
+file, with derived collision, placed lighting, restrained fog, amber interactable markers and a
+procedural room tone.
 
-Working: WASD movement, mouse look under pointer lock, collision against room walls and props,
+Working: WASD movement, mouse look under pointer lock, collision against walls and props,
 Esc pause with resume, Tab journal toggle, E interact intent (no targets yet, so it only records),
 window resize, WebGL2 and context-loss fallbacks.
 
-Not built yet: interaction targets, puzzles, evidence, narrative, audio, saves. The game cannot
-be completed, and nothing here should be described as a playable chapter.
+Not built yet: interaction targeting and prompts, puzzles, evidence, narrative, saves. The six
+amber markers are visual candidates only and cannot be read yet. The game cannot be completed,
+and nothing here should be described as a playable chapter.
 
 Controls: `WASD` move, mouse look, `E` interact, `Tab` journal, `Esc` pause.
+Add `?debug=1` for frame percentiles, draw calls, triangles, mode, zone and position.
+
+Manual check: `docs/quality/PLAYTEST_CHECKLIST.md`.
 
 Known limitation: if the browser refuses pointer lock, the game stays in playing mode with
 keyboard movement but no mouse look, and there is no user-facing message for that case yet.

@@ -10,3 +10,12 @@ export interface Aabb {
   readonly minZ: number;
   readonly maxZ: number;
 }
+
+export function aabbFromCenter(x: number, z: number, width: number, depth: number): Aabb {
+  return {
+    minX: x - width / 2,
+    maxX: x + width / 2,
+    minZ: z - depth / 2,
+    maxZ: z + depth / 2,
+  };
+}

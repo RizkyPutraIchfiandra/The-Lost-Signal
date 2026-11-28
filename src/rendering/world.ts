@@ -1,93 +1,105 @@
 import * as THREE from 'three';
-import type { Aabb } from '../core/geometry';
-
-interface BoxSpec {
-  readonly x: number;
-  readonly z: number;
-  readonly width: number;
-  readonly depth: number;
-  readonly height: number;
-  readonly color: number;
-  readonly emissive?: number;
-}
-
-const ROOM_HALF = 6;
-const WALL_HEIGHT = 3;
-const WALL_THICKNESS = 0.4;
-
-const BOXES: readonly BoxSpec[] = [
-  { x: 0, z: -ROOM_HALF, width: ROOM_HALF * 2 + WALL_THICKNESS, depth: WALL_THICKNESS, height: WALL_HEIGHT, color: 0x1e2731 },
-  { x: 0, z: ROOM_HALF, width: ROOM_HALF * 2 + WALL_THICKNESS, depth: WALL_THICKNESS, height: WALL_HEIGHT, color: 0x1e2731 },
-  { x: -ROOM_HALF, z: 0, width: WALL_THICKNESS, depth: ROOM_HALF * 2 + WALL_THICKNESS, height: WALL_HEIGHT, color: 0x1c242e },
-  { x: ROOM_HALF, z: 0, width: WALL_THICKNESS, depth: ROOM_HALF * 2 + WALL_THICKNESS, height: WALL_HEIGHT, color: 0x1c242e },
-  { x: -2.6, z: -1.8, width: 1.3, depth: 0.8, height: 0.95, color: 0x44586a },
-  { x: 2.2, z: 1.6, width: 1.7, depth: 0.9, height: 1.1, color: 0x3a4a58 },
-  { x: 0.6, z: -3.6, width: 0.7, depth: 0.7, height: 1.7, color: 0x4a5f70 },
-  { x: 0, z: -ROOM_HALF + 0.3, width: 2.6, depth: 0.12, height: 0.9, color: 0x0d1a1c, emissive: 0x2f7d6a },
-];
+import { aabbFromCenter, type Aabb } from '../core/geometry';
+import {
+  ACCENT_COLOR,
+  FLOOR,
+  FLOOR_COLOR,
+  INTERACTABLES,
+  ROOM_BOXES,
+  ROOM_LIGHTS,
+  SPAWN,
+  type BoxSpec,
+} from '../content/chapter1/rooms';
 
 export interface World {
   readonly scene: THREE.Scene;
   readonly colliders: readonly Aabb[];
-  readonly spawn: { readonly x: number; readonly z: number };
+  readonly spawn: { readonly x: number; readonly z: number; readonly yaw: number };
   dispose(): void;
 }
 
-function toAabb(spec: BoxSpec): Aabb {
-  return {
-    minX: spec.x - spec.width / 2,
-    maxX: spec.x + spec.width / 2,
-    minZ: spec.z - spec.depth / 2,
-    maxZ: spec.z + spec.depth / 2,
-  };
+/** Flat footprints only; non-solid pieces are decorative or overhead. */
+export function collidersFor(boxes: readonly BoxSpec[]): Aabb[] {
+  return boxes
+    .filter((box) => box.solid !== false)
+    .map((box) => aabbFromCenter(box.x, box.z, box.width, box.depth));
 }
 
 /**
- * Prototype room. Geometry and colliders come from the same specs, so the
- * visible walls and the blocking walls cannot drift apart.
+ * Chapter 1 environment. Geometry, lights, markers and colliders all come from
+ * `content/chapter1/rooms.ts`, so the visible route cannot drift from the
+ * walkable route.
  */
 export function createWorld(): World {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x05070a);
-  scene.fog = new THREE.Fog(0x05070a, 9, 30);
+  scene.fog = new THREE.Fog(0x05070a, 14, 36);
 
-  const floorGeometry = new THREE.PlaneGeometry(ROOM_HALF * 2, ROOM_HALF * 2);
-  const floorMaterial = new THREE.MeshStandardMaterial({ color: 0x1b232c, roughness: 0.9 });
+  const geometries: THREE.BufferGeometry[] = [];
+  const materials: THREE.Material[] = [];
+  const meshes: THREE.Mesh[] = [];
+
+  const floorGeometry = new THREE.PlaneGeometry(FLOOR.width, FLOOR.depth);
+  const floorMaterial = new THREE.MeshStandardMaterial({ color: FLOOR_COLOR, roughness: 0.95 });
   const floor = new THREE.Mesh(floorGeometry, floorMaterial);
+  floor.position.set(FLOOR.x, 0, FLOOR.z);
   floor.rotation.x = -Math.PI / 2;
   scene.add(floor);
+  geometries.push(floorGeometry);
+  materials.push(floorMaterial);
+  meshes.push(floor);
 
-  const meshes: THREE.Mesh[] = [floor];
-
-  for (const spec of BOXES) {
+  for (const spec of ROOM_BOXES) {
     const geometry = new THREE.BoxGeometry(spec.width, spec.height, spec.depth);
     const material = new THREE.MeshStandardMaterial({
       color: spec.color,
-      roughness: 0.65,
-      metalness: 0.15,
-      ...(spec.emissive === undefined ? {} : { emissive: spec.emissive, emissiveIntensity: 1.4 }),
+      roughness: 0.7,
+      metalness: 0.12,
+      ...(spec.emissive === undefined
+        ? {}
+        : { emissive: spec.emissive, emissiveIntensity: 0.55 }),
     });
     const mesh = new THREE.Mesh(geometry, material);
-    mesh.position.set(spec.x, spec.height / 2, spec.z);
+    mesh.position.set(spec.x, spec.y ?? spec.height / 2, spec.z);
     scene.add(mesh);
+    geometries.push(geometry);
+    materials.push(material);
     meshes.push(mesh);
   }
 
-  scene.add(new THREE.HemisphereLight(0x9fc3d8, 0x0a0d12, 1.6));
-  const keyLight = new THREE.DirectionalLight(0xc9dced, 2.2);
-  keyLight.position.set(4, 7, 3);
-  scene.add(keyLight);
+  // One warm marker material for every clue: a single visual language.
+  const markerMaterial = new THREE.MeshStandardMaterial({
+    color: 0x241a0c,
+    emissive: ACCENT_COLOR,
+    emissiveIntensity: 2,
+    roughness: 0.45,
+  });
+  materials.push(markerMaterial);
+
+  for (const spec of INTERACTABLES) {
+    const geometry = new THREE.BoxGeometry(spec.width, spec.height, spec.depth);
+    const marker = new THREE.Mesh(geometry, markerMaterial);
+    marker.position.set(spec.x, spec.y, spec.z);
+    scene.add(marker);
+    geometries.push(geometry);
+    meshes.push(marker);
+  }
+
+  scene.add(new THREE.HemisphereLight(0x9fc3d8, 0x070a0e, 0.8));
+  for (const spec of ROOM_LIGHTS) {
+    const light = new THREE.PointLight(spec.color, spec.intensity, spec.distance, 2);
+    light.position.set(spec.x, spec.y, spec.z);
+    scene.add(light);
+  }
 
   return {
     scene,
-    colliders: BOXES.map(toAabb),
-    spawn: { x: 0, z: 4.5 },
+    colliders: collidersFor(ROOM_BOXES),
+    spawn: { x: SPAWN.x, z: SPAWN.z, yaw: SPAWN.yaw },
     dispose(): void {
-      for (const mesh of meshes) {
-        mesh.geometry.dispose();
-        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-        for (const material of materials) material.dispose();
-      }
+      for (const mesh of meshes) scene.remove(mesh);
+      for (const geometry of geometries) geometry.dispose();
+      for (const material of materials) material.dispose();
     },
   };
 }

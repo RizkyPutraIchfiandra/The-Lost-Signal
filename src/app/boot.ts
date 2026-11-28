@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { detectWebGL2 } from './capabilities';
+import { createAmbience } from '../audio/ambience';
+import { zoneAt } from '../content/chapter1/rooms';
 import { createDebugOverlay, type DebugOverlay } from '../core/debug';
 import { startLoop } from '../core/loop';
 import type { Vec2 } from '../core/geometry';
@@ -70,10 +72,11 @@ export function boot(root: HTMLElement): GameHandle {
 
   const world = createWorld();
   const camera = createCamera();
+  const ambience = createAmbience();
 
   let focus: FocusState = { mode: 'paused' };
   let position: Vec2 = { x: world.spawn.x, z: world.spawn.z };
-  let yaw = 0;
+  let yaw = world.spawn.yaw;
   let pitch = 0;
   let lastAction = 'none';
   let firstFrame = true;
@@ -88,6 +91,7 @@ export function boot(root: HTMLElement): GameHandle {
     focus = next;
     hidePanel();
     input.requestLock();
+    ambience.setActive(true);
   }
 
   function openPause(note?: string): void {
@@ -104,6 +108,7 @@ export function boot(root: HTMLElement): GameHandle {
     if (next.mode === focus.mode) return;
     focus = next;
     input.exitLock();
+    ambience.setActive(false);
     openPause();
   }
 
@@ -114,6 +119,7 @@ export function boot(root: HTMLElement): GameHandle {
 
     if (focus.mode === 'journal') {
       input.exitLock();
+      ambience.setActive(false);
       showPanel({
         title: 'JOURNAL',
         body: ['No evidence recorded yet.'],
@@ -125,6 +131,7 @@ export function boot(root: HTMLElement): GameHandle {
 
     hidePanel();
     input.requestLock();
+    ambience.setActive(true);
   }
 
   const input = createInput(canvas, {
@@ -140,6 +147,7 @@ export function boot(root: HTMLElement): GameHandle {
       const next = reduceFocus(focus, 'lockLost');
       if (next.mode === focus.mode) return;
       focus = next;
+      ambience.setActive(false);
       openPause('Mouse control was released. Click Resume to continue.');
     },
   });
@@ -159,6 +167,7 @@ export function boot(root: HTMLElement): GameHandle {
     hidePanel();
     // Input must stop too, or Tab could reopen a panel over this error.
     input.dispose();
+    ambience.dispose();
     showOverlay(
       'Signal lost',
       'The 3D context was lost and cannot continue.',
@@ -182,7 +191,7 @@ export function boot(root: HTMLElement): GameHandle {
   if (debug !== null) {
     debug.setState(
       () =>
-        `mode=${focus.mode} | x=${position.x.toFixed(2)} z=${position.z.toFixed(2)} | last=${lastAction}`,
+        `mode=${focus.mode} | zone=${zoneAt(position.x, position.z)} | x=${position.x.toFixed(2)} z=${position.z.toFixed(2)} | last=${lastAction}`,
     );
   }
 
@@ -231,6 +240,7 @@ export function boot(root: HTMLElement): GameHandle {
       canvas.removeEventListener('webglcontextlost', onContextLost);
       input.dispose();
       debug?.dispose();
+      ambience.dispose();
       world.dispose();
       renderer.dispose();
       // Release the GL context explicitly; HMR reloads would otherwise stack contexts.
