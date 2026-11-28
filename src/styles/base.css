@@ -132,6 +132,24 @@ body {
   outline-offset: 3px;
 }
 
+.prompt {
+  position: absolute;
+  left: 50%;
+  bottom: 3.2rem;
+  z-index: 1;
+  max-width: min(88vw, 30rem);
+  margin: 0;
+  padding: 0.45rem 0.9rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  text-align: center;
+  color: var(--fg);
+  background: rgba(4, 6, 9, 0.72);
+  border: 1px solid rgba(143, 179, 201, 0.35);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
 .debug {
   position: absolute;
   top: 0.5rem;

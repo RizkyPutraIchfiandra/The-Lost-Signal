@@ -1,6 +1,12 @@
-export type FocusMode = 'playing' | 'paused' | 'journal';
+export type FocusMode = 'playing' | 'paused' | 'journal' | 'inspect';
 
-export type FocusEvent = 'pause' | 'resume' | 'toggleJournal' | 'lockLost';
+export type FocusEvent =
+  | 'pause'
+  | 'resume'
+  | 'toggleJournal'
+  | 'lockLost'
+  | 'inspect'
+  | 'closeInspect';
 
 export interface FocusState {
   readonly mode: FocusMode;
@@ -23,6 +29,10 @@ export function reduceFocus(state: FocusState, event: FocusEvent): FocusState {
       if (state.mode === 'playing') return { mode: 'journal' };
       if (state.mode === 'journal') return { mode: 'playing' };
       return state;
+    case 'inspect':
+      return state.mode === 'playing' ? { mode: 'inspect' } : state;
+    case 'closeInspect':
+      return state.mode === 'inspect' ? { mode: 'playing' } : state;
   }
 }
 

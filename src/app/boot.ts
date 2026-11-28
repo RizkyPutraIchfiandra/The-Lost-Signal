@@ -1,12 +1,18 @@
 import * as THREE from 'three';
 import { detectWebGL2 } from './capabilities';
 import { createAmbience } from '../audio/ambience';
-import { zoneAt } from '../content/chapter1/rooms';
+import { INTERACTABLES, zoneAt } from '../content/chapter1/rooms';
 import { createDebugOverlay, type DebugOverlay } from '../core/debug';
 import { startLoop } from '../core/loop';
 import type { Vec2 } from '../core/geometry';
 import { createInput } from '../input/input';
 import { reduceFocus, type FocusState } from '../input/focus';
+import {
+  INTERACT_RANGE,
+  promptFor,
+  resolveTarget,
+  type Interactable,
+} from '../interaction/targeting';
 import { applyLookDelta, stepPosition } from '../player/movement';
 import { resolveMovement } from '../player/collision';
 import {
@@ -20,6 +26,7 @@ import { applyCamera, createCamera } from '../rendering/camera';
 import { createRenderer } from '../rendering/renderer';
 import { createWorld } from '../rendering/world';
 import { hidePanel, showPanel } from '../ui/panels';
+import { hidePrompt, showPrompt } from '../ui/prompt';
 import { hideOverlay, showOverlay } from '../ui/status';
 
 export interface GameHandle {
@@ -79,11 +86,48 @@ export function boot(root: HTMLElement): GameHandle {
   let yaw = world.spawn.yaw;
   let pitch = 0;
   let lastAction = 'none';
+  let target: Interactable | null = null;
   let firstFrame = true;
 
   const debug: DebugOverlay | null = new URLSearchParams(window.location.search).has('debug')
     ? createDebugOverlay(root)
     : null;
+
+  function setTarget(next: Interactable | null): void {
+    if (next === target) return;
+    target = next;
+    const prompt = promptFor(target);
+    if (prompt === null) hidePrompt();
+    else showPrompt(prompt);
+  }
+
+  function inspect(item: Interactable): void {
+    const next = reduceFocus(focus, 'inspect');
+    if (next.mode === focus.mode) return;
+    focus = next;
+    // Release the mouse after the mode change, so the lock-loss event sees
+    // `inspect` and does not also open the pause menu.
+    input.exitLock();
+    ambience.setActive(false);
+    setTarget(null);
+    showPanel({
+      title: item.label,
+      body: item.details,
+      hint: 'Press E or Return to continue.',
+      actions: [{ label: 'Back', onSelect: closeInspect }],
+    });
+    lastAction = `inspected:${item.id}`;
+  }
+
+  function closeInspect(): void {
+    const next = reduceFocus(focus, 'closeInspect');
+    if (next.mode === focus.mode) return;
+    focus = next;
+    hidePanel();
+    input.requestLock();
+    ambience.setActive(true);
+    lastAction = 'closed';
+  }
 
   function requestResume(): void {
     const next = reduceFocus(focus, 'resume');
@@ -109,6 +153,7 @@ export function boot(root: HTMLElement): GameHandle {
     focus = next;
     input.exitLock();
     ambience.setActive(false);
+    setTarget(null);
     openPause();
   }
 
@@ -120,6 +165,7 @@ export function boot(root: HTMLElement): GameHandle {
     if (focus.mode === 'journal') {
       input.exitLock();
       ambience.setActive(false);
+      setTarget(null);
       showPanel({
         title: 'JOURNAL',
         body: ['No evidence recorded yet.'],
@@ -138,9 +184,17 @@ export function boot(root: HTMLElement): GameHandle {
     onPause: pause,
     onToggleJournal: toggleJournal,
     onInteract: () => {
-      // Intents are only meaningful while the player controls the world.
+      // E both opens and closes the inspect panel; nowhere else does anything.
+      if (focus.mode === 'inspect') {
+        closeInspect();
+        return;
+      }
       if (focus.mode !== 'playing') return;
-      lastAction = 'interact';
+      if (target === null) {
+        lastAction = 'interact-miss';
+        return;
+      }
+      inspect(target);
     },
     onLockChange: (locked) => {
       if (locked) return;
@@ -148,6 +202,7 @@ export function boot(root: HTMLElement): GameHandle {
       if (next.mode === focus.mode) return;
       focus = next;
       ambience.setActive(false);
+      setTarget(null);
       openPause('Mouse control was released. Click Resume to continue.');
     },
     onLockError: () => {
@@ -157,6 +212,7 @@ export function boot(root: HTMLElement): GameHandle {
       if (next.mode === focus.mode) return;
       focus = next;
       ambience.setActive(false);
+      setTarget(null);
       openPause('Mouse control was not granted. Click Resume again.');
     },
   });
@@ -174,6 +230,7 @@ export function boot(root: HTMLElement): GameHandle {
     event.preventDefault();
     loop.stop();
     hidePanel();
+    hidePrompt();
     // Input must stop too, or Tab could reopen a panel over this error.
     input.dispose();
     ambience.dispose();
@@ -200,7 +257,7 @@ export function boot(root: HTMLElement): GameHandle {
   if (debug !== null) {
     debug.setState(
       () =>
-        `mode=${focus.mode} | zone=${zoneAt(position.x, position.z)} | x=${position.x.toFixed(2)} z=${position.z.toFixed(2)} | last=${lastAction}`,
+        `mode=${focus.mode} | zone=${zoneAt(position.x, position.z)} | x=${position.x.toFixed(2)} z=${position.z.toFixed(2)} | target=${target?.id ?? 'none'} | last=${lastAction}`,
     );
   }
 
@@ -216,6 +273,7 @@ export function boot(root: HTMLElement): GameHandle {
       const desired = stepPosition(position, yaw, input.axis(), WALK_SPEED, delta);
       position = resolveMovement(position, desired, PLAYER_RADIUS, world.colliders);
       applyCamera(camera, position, yaw, pitch, EYE_HEIGHT);
+      setTarget(resolveTarget(world.raycast(camera), INTERACT_RANGE, INTERACTABLES));
     }
 
     renderer.render(world.scene, camera);
@@ -250,6 +308,7 @@ export function boot(root: HTMLElement): GameHandle {
       input.dispose();
       debug?.dispose();
       ambience.dispose();
+      hidePrompt();
       world.dispose();
       renderer.dispose();
       // Release the GL context explicitly; HMR reloads would otherwise stack contexts.

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Aabb } from '../core/geometry';
+import type { RayPick } from '../interaction/targeting';
 import {
   ACCENT_COLOR,
   FLOOR,
@@ -15,7 +16,14 @@ export interface World {
   readonly scene: THREE.Scene;
   readonly colliders: readonly Aabb[];
   readonly spawn: { readonly x: number; readonly z: number; readonly yaw: number };
+  /** Nearest-first hits along the camera's centre ray, as plain data. */
+  raycast(camera: THREE.Camera): readonly RayPick[];
   dispose(): void;
+}
+
+function interactableIdOf(object: THREE.Object3D): string | null {
+  const id: unknown = object.userData['interactableId'];
+  return typeof id === 'string' ? id : null;
 }
 
 /**
@@ -73,6 +81,7 @@ export function createWorld(): World {
     const geometry = new THREE.BoxGeometry(spec.width, spec.height, spec.depth);
     const marker = new THREE.Mesh(geometry, markerMaterial);
     marker.position.set(spec.x, spec.y, spec.z);
+    marker.userData['interactableId'] = spec.id;
     scene.add(marker);
     geometries.push(geometry);
     meshes.push(marker);
@@ -85,10 +94,23 @@ export function createWorld(): World {
     scene.add(light);
   }
 
+  const raycaster = new THREE.Raycaster();
+  const screenCentre = new THREE.Vector2(0, 0);
+
   return {
     scene,
     colliders: collidersFor(ROOM_BOXES),
     spawn: { x: SPAWN.x, z: SPAWN.z, yaw: SPAWN.yaw },
+    raycast(camera): readonly RayPick[] {
+      // The renderer normally refreshes matrices; tests and the first frame
+      // before render need them valid too.
+      scene.updateMatrixWorld(true);
+      raycaster.setFromCamera(screenCentre, camera);
+      return raycaster.intersectObjects(scene.children, true).map((hit) => ({
+        interactableId: interactableIdOf(hit.object),
+        distance: hit.distance,
+      }));
+    },
     dispose(): void {
       for (const mesh of meshes) scene.remove(mesh);
       for (const geometry of geometries) geometry.dispose();

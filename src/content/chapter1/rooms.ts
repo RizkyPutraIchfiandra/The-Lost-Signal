@@ -1,4 +1,5 @@
 import { aabbFromCenter, type Aabb } from '../../core/geometry';
+import type { Interactable } from '../../interaction/targeting';
 
 export type ZoneId = 'reception' | 'corridor' | 'control';
 
@@ -19,9 +20,7 @@ export interface BoxSpec {
   readonly solid?: boolean;
 }
 
-export interface InteractableSpec {
-  readonly id: string;
-  readonly label: string;
+export interface InteractableSpec extends Interactable {
   readonly x: number;
   readonly y: number;
   readonly z: number;
@@ -121,16 +120,65 @@ export const ROOM_LIGHTS: readonly LightSpec[] = [
 ];
 
 /**
- * Interaction candidates for M4. Every one is drawn with the same warm marker
+ * Inspectable content for M4. Every one is drawn with the same warm marker
  * material so the player learns a single visual language for "this is readable".
+ * Text lives here, not in the renderer.
  */
 export const INTERACTABLES: readonly InteractableSpec[] = [
-  { id: 'reception-signin', label: 'Sign-in sheet', x: 0.9, y: 1.08, z: 6.1, width: 0.6, height: 0.05, depth: 0.42 },
-  { id: 'reception-closure-notice', label: 'Closure notice', x: 2.75, y: 1.55, z: 7.4, width: 0.06, height: 0.6, depth: 0.45 },
-  { id: 'corridor-fuse-panel', label: 'Fuse panel', x: -2.75, y: 1.5, z: -2.4, width: 0.1, height: 0.7, depth: 0.55 },
-  { id: 'control-receiver', label: 'Receiver console', x: -5.4, y: 1.2, z: -8.2, width: 2.2, height: 0.1, depth: 0.7 },
-  { id: 'control-archive-terminal', label: 'Archive terminal', x: 0.6, y: 1.3, z: -10.6, width: 1.4, height: 0.08, depth: 0.6 },
-  { id: 'control-maintenance-note', label: 'Maintenance note', x: -6.75, y: 1.4, z: -9.4, width: 0.06, height: 0.5, depth: 0.38 },
+  {
+    id: 'reception-signin',
+    label: 'Sign-in sheet',
+    details: [
+      'The last line is dated 14 March, two days before the station went quiet.',
+      'The name is smudged, but the time is legible: 23:40, forty minutes after the final transmission.',
+    ],
+    x: 0.9, y: 1.08, z: 6.1, width: 0.6, height: 0.05, depth: 0.42,
+  },
+  {
+    id: 'reception-closure-notice',
+    label: 'Closure notice',
+    details: [
+      '"Station 09 is scheduled for decommissioning. All transmissions cease at 23:00."',
+      'The date has been written over twice. The newest ink is still glossy.',
+    ],
+    x: 2.75, y: 1.55, z: 7.4, width: 0.06, height: 0.6, depth: 0.45,
+  },
+  {
+    id: 'corridor-fuse-panel',
+    label: 'Fuse panel',
+    details: [
+      'Three of the six breakers are tripped. The fourth slot is empty.',
+      'A hand-written label under the empty slot reads: DO NOT RESTORE THE ARRAY.',
+    ],
+    x: -2.75, y: 1.5, z: -2.4, width: 0.1, height: 0.7, depth: 0.55,
+  },
+  {
+    id: 'control-receiver',
+    label: 'Receiver console',
+    details: [
+      'The carrier is still warm. Someone left it tuned to 41.2 MHz.',
+      'The input cable is cut cleanly, not unplugged. Someone wanted it to receive only.',
+    ],
+    x: -5.4, y: 1.2, z: -8.2, width: 2.2, height: 0.1, depth: 0.7,
+  },
+  {
+    id: 'control-archive-terminal',
+    label: 'Archive terminal',
+    details: [
+      'The screen waits for a six-digit code.',
+      'A maintenance line repeats beneath it: "Signal archive locked after 23:12."',
+    ],
+    x: 0.6, y: 1.3, z: -10.6, width: 1.4, height: 0.08, depth: 0.6,
+  },
+  {
+    id: 'control-maintenance-note',
+    label: 'Maintenance note',
+    details: [
+      '"If the array comes back on its own, do not answer it."',
+      'The handwriting matches the entry on the reception sign-in sheet.',
+    ],
+    x: -6.75, y: 1.4, z: -9.4, width: 0.06, height: 0.5, depth: 0.38,
+  },
 ];
 
 export const SPAWN = { x: -2, z: 8.8, yaw: 0 } as const;

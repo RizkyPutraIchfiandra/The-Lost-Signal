@@ -4,6 +4,7 @@ import { holdsPointerLock, reduceFocus, type FocusState } from '../src/input/foc
 const playing: FocusState = { mode: 'playing' };
 const paused: FocusState = { mode: 'paused' };
 const journal: FocusState = { mode: 'journal' };
+const inspecting: FocusState = { mode: 'inspect' };
 
 describe('reduceFocus', () => {
   it('pauses from playing', () => {
@@ -41,6 +42,25 @@ describe('reduceFocus', () => {
   it('ignores the journal toggle while paused', () => {
     expect(reduceFocus(paused, 'toggleJournal')).toBe(paused);
   });
+
+  it('opens inspection only from playing and closes it back to playing', () => {
+    expect(reduceFocus(playing, 'inspect')).toEqual({ mode: 'inspect' });
+    expect(reduceFocus(inspecting, 'closeInspect')).toEqual({ mode: 'playing' });
+  });
+
+  it('does not open or close inspection from the wrong mode', () => {
+    expect(reduceFocus(paused, 'inspect')).toBe(paused);
+    expect(reduceFocus(journal, 'inspect')).toBe(journal);
+    expect(reduceFocus(playing, 'closeInspect')).toBe(playing);
+  });
+
+  it('pauses out of inspection, because Esc always opens pause', () => {
+    expect(reduceFocus(inspecting, 'pause')).toEqual({ mode: 'paused' });
+  });
+
+  it('ignores a lock loss during inspection; the mouse is already released', () => {
+    expect(reduceFocus(inspecting, 'lockLost')).toBe(inspecting);
+  });
 });
 
 describe('holdsPointerLock', () => {
@@ -48,5 +68,6 @@ describe('holdsPointerLock', () => {
     expect(holdsPointerLock('playing')).toBe(true);
     expect(holdsPointerLock('paused')).toBe(false);
     expect(holdsPointerLock('journal')).toBe(false);
+    expect(holdsPointerLock('inspect')).toBe(false);
   });
 });
