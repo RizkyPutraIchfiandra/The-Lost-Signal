@@ -4,8 +4,6 @@ export type TuningPuzzleId = typeof TUNING_PUZZLE_ID;
 /** Receiver band, in MHz. The dial starts at the bottom of the band. */
 export const DIAL_MIN = 44;
 export const DIAL_MAX = 45.5;
-/** Dial resolution, in MHz. */
-export const DIAL_STEP = 0.01;
 
 export const CARRIER = 44.7;
 /** Inclusive tolerance in MHz. */
@@ -13,7 +11,7 @@ export const TOLERANCE = 0.05;
 
 /** The clue body lives in the control room maintenance note. */
 export const TUNING_OBJECTIVE =
-  'Lock the receiver onto the array carrier. The control room service note records the figure.';
+  'Lock the receiver onto the array carrier. The control room maintenance note records the figure.';
 
 export const TUNING_HINTS: readonly string[] = [
   'The maintenance note in the control room is the only record of the carrier.',
@@ -37,7 +35,7 @@ function toMilli(value: number): number {
 const CARRIER_MILLI = toMilli(CARRIER);
 const TOLERANCE_MILLI = toMilli(TOLERANCE);
 
-/** Rounds to the dial's resolution and clamps it to the band. */
+/** Rounds to the displayed precision and clamps it to the band. */
 export function snapDial(value: number): number {
   const clamped = Math.min(Math.max(value, DIAL_MIN), DIAL_MAX);
   return toMilli(clamped) / 1000;
@@ -137,7 +135,7 @@ export function createTuningPuzzle(): TuningPuzzle {
     },
 
     hint(): TuningState {
-      if (state.hintLevel >= TUNING_HINTS.length) return state;
+      if (state.solved || state.hintLevel >= TUNING_HINTS.length) return state;
       state = { ...state, hintLevel: state.hintLevel + 1 };
       return state;
     },

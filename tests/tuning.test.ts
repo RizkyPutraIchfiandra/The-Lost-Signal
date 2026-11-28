@@ -161,8 +161,10 @@ describe('tuning puzzle session', () => {
     puzzle.setDial(44.0);
     puzzle.nudge(0.1);
     puzzle.reset();
+    puzzle.hint();
 
     expect(puzzle.state()).toBe(solved);
+    expect(puzzle.state().hintLevel).toBe(0);
     expect(puzzle.state().dial).toBe(44.7);
   });
 
