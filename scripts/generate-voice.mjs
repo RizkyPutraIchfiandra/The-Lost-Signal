@@ -47,7 +47,8 @@ const ps1 = `
 param([string]$Manifest)
 Add-Type -AssemblyName System.Speech
 $synth = New-Object System.Speech.Synthesis.SpeechSynthesizer
-$synth.SelectVoice('Microsoft David Desktop')
+$voice = $synth.GetInstalledVoices() | Where-Object { $_.Enabled -and $_.VoiceInfo.Culture.Name -eq 'en-US' } | Select-Object -First 1
+if ($null -ne $voice) { $synth.SelectVoice($voice.VoiceInfo.Name) }
 $synth.Rate = -1
 $format = New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo(22050, [System.Speech.AudioFormat.AudioBitsPerSample]::Sixteen, [System.Speech.AudioFormat.AudioChannel]::Mono)
 foreach ($item in (Get-Content -Raw $Manifest | ConvertFrom-Json)) {

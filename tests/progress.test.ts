@@ -41,6 +41,9 @@ describe('progress persistence', () => {
     expect(parseProgressSave('not json')).toBeNull();
     expect(parseProgressSave('[]')).toBeNull();
     expect(parseProgressSave(JSON.stringify({ version: PROGRESS_SAVE_VERSION }))).toBeNull();
+    expect(
+      parseProgressSave(JSON.stringify({ version: PROGRESS_SAVE_VERSION, progress: [] })),
+    ).toBeNull();
     expect(parseProgressSave(JSON.stringify({ version: 99, progress: complete }))).toBeNull();
   });
 

@@ -22,7 +22,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
-/** A wrong version or a non-boolean flag starts the chapter fresh. */
+/** A wrong version starts the chapter fresh; a flag that is not `true` is not done. */
 export function parseProgressSave(raw: string | null): ProgressSeed | null {
   if (raw === null) return null;
 
@@ -34,7 +34,7 @@ export function parseProgressSave(raw: string | null): ProgressSeed | null {
   }
 
   if (!isRecord(parsed) || parsed.version !== PROGRESS_SAVE_VERSION) return null;
-  if (!isRecord(parsed.progress)) return null;
+  if (!isRecord(parsed.progress) || Array.isArray(parsed.progress)) return null;
 
   const progress = parsed.progress;
   const flag = (key: keyof ProgressSeed): boolean => progress[key] === true;

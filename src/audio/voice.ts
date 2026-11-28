@@ -16,11 +16,13 @@ export function audioFiles(base: string, lineCount: number): readonly string[] {
 
 export function createVoice(): VoicePlayback {
   let current: HTMLAudioElement | null = null;
-  let playing = false;
+  // A stopped log may still emit `error` or `ended`; the generation check keeps
+  // that stale queue from starting over the top of a newer log.
+  let generation = 0;
   let disposed = false;
 
   function stop(): void {
-    playing = false;
+    generation += 1;
     if (current === null) return;
     current.pause();
     current = null;
@@ -31,12 +33,12 @@ export function createVoice(): VoicePlayback {
       if (disposed) return;
       stop();
       const files = audioFiles(base, lineCount);
+      const run = generation;
       let index = 0;
-      playing = true;
 
       const next = (): void => {
-        if (!playing || index >= files.length) {
-          playing = false;
+        if (disposed || run !== generation) return;
+        if (index >= files.length) {
           current = null;
           return;
         }

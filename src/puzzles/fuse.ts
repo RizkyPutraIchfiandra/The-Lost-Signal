@@ -77,11 +77,9 @@ export function initialState(): FuseState {
 
 /** The wiring a restored save must show; the puzzle only stores completion. */
 export function solvedWiring(): Wiring {
-  const rating = (id: CircuitId): FuseRating => {
-    const circuit = FUSE_CIRCUITS.find((entry) => entry.id === id);
-    return fuseFor(circuit?.draw ?? 0);
-  };
-  return { lights: rating('lights'), vent: rating('vent'), receiver: rating('receiver') };
+  const wiring: Record<CircuitId, FuseRating> = { lights: 30, vent: 30, receiver: 30 };
+  for (const circuit of FUSE_CIRCUITS) wiring[circuit.id] = fuseFor(circuit.draw);
+  return wiring;
 }
 
 /** Pure: same wiring always gives the same verdicts. */

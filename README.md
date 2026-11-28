@@ -42,8 +42,9 @@ versioned evidence and chapter-progress saves, procedural room tone, recorded lo
 window resize, WebGL2 and context-loss fallbacks.
 
 Recorded voice: `public/audio/*.mp3` is generated from `src/content/chapter1/narrative.ts` by
-`npm run voice` (Windows speech synthesis plus ffmpeg). Nothing is downloaded. The transcripts in
-the panels carry the same information if audio is blocked or muted.
+`npm run voice` (Windows speech synthesis plus ffmpeg; regeneration needs Node 23.6+ because the
+script imports TypeScript directly). Nothing is downloaded. The transcripts in the panels carry
+the same information if audio is blocked or muted.
 
 Not built yet: Chapters 2–4, settings, credits beyond the Chapter 1 end card, and any ending
 branch. Chapter 1 ends with the reveal and the end card.

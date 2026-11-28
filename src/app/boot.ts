@@ -215,7 +215,7 @@ export function boot(root: HTMLElement): GameHandle {
         '',
         CHAPTER_REVEAL.closing,
       ],
-      hint: 'Chapter 1 is complete. Close to return to the station.',
+      hint: 'Chapter 1 is complete. Close to finish the chapter.',
       actions: [{ label: 'Close', onSelect: closeReveal }],
     });
     voice.play(CHAPTER_REVEAL.audioBase, CHAPTER_REVEAL.transcript.length);
@@ -223,7 +223,9 @@ export function boot(root: HTMLElement): GameHandle {
   }
 
   function maybePresentReveal(): void {
-    if (revealSeen || focus.mode !== 'playing' || !chapterReady(chapterProgress())) return;
+    if (revealSeen || chapterDone || focus.mode !== 'playing' || !chapterReady(chapterProgress())) {
+      return;
+    }
     presentReveal();
   }
 
