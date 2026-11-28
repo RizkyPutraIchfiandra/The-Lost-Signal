@@ -15,13 +15,18 @@ import {
   INTERACT_RANGE,
   promptFor,
   resolveTarget,
-  type Interactable,
 } from '../interaction/targeting';
 import { createArchivePuzzle, ARCHIVE_PUZZLE_ID } from '../puzzles/archive';
+import { createEvidenceStore } from '../evidence/store';
 import { createFusePuzzle, FUSE_PUZZLE_ID } from '../puzzles/fuse';
 import { createTuningPuzzle, TUNING_PUZZLE_ID } from '../puzzles/tuning';
 import { applyLookDelta, stepPosition } from '../player/movement';
 import { resolveMovement } from '../player/collision';
+import {
+  browserStorage,
+  loadEvidenceSave,
+  saveEvidenceSave,
+} from '../persistence/evidenceSave';
 import {
   EYE_HEIGHT,
   LOOK_SENSITIVITY,
@@ -34,6 +39,7 @@ import { createRenderer } from '../rendering/renderer';
 import { createWorld } from '../rendering/world';
 import { hideArchivePanel, showArchivePanel } from '../ui/archivePanel';
 import { hideFusePanel, showFusePanel } from '../ui/fusePanel';
+import { hideJournalPanel, showJournalPanel } from '../ui/journalPanel';
 import { hideTuningPanel, showTuningPanel } from '../ui/tuningPanel';
 import { hidePanel, showPanel } from '../ui/panels';
 import { hidePrompt, showPrompt } from '../ui/prompt';
@@ -94,6 +100,15 @@ export function boot(root: HTMLElement): GameHandle {
   const tuningPuzzle = createTuningPuzzle();
   const archivePuzzle = createArchivePuzzle();
 
+  const storage = browserStorage();
+  const evidenceStore = createEvidenceStore(loadEvidenceSave(storage) ?? undefined);
+  evidenceStore.subscribe((state) => {
+    saveEvidenceSave(storage, {
+      evidence: state.evidence,
+      connections: state.connections,
+    });
+  });
+
   let focus: FocusState = { mode: 'paused' };
   let position: Vec2 = { x: world.spawn.x, z: world.spawn.z };
   let yaw = world.spawn.yaw;
@@ -101,7 +116,6 @@ export function boot(root: HTMLElement): GameHandle {
   let lastAction = 'none';
   let target: InteractableSpec | null = null;
   let powerOn = false;
-  let evidenceCount = 0;
   let firstFrame = true;
 
   fusePuzzle.subscribe((event) => {
@@ -114,15 +128,13 @@ export function boot(root: HTMLElement): GameHandle {
 
   tuningPuzzle.subscribe((event) => {
     if (event.puzzleId !== TUNING_PUZZLE_ID) return;
-    // The journal arrives in M6; for now the unlock is counted and shown in the
-    // receiver panel, which is where the transcript is readable.
-    evidenceCount += 1;
+    evidenceStore.collect('ev-receiver-transcript');
     lastAction = `evidence:${event.puzzleId}`;
   });
 
   archivePuzzle.subscribe((event) => {
     if (event.puzzleId !== ARCHIVE_PUZZLE_ID) return;
-    evidenceCount += 1;
+    evidenceStore.collect('ev-archive-log');
     lastAction = `evidence:${event.puzzleId}`;
   });
 
@@ -139,7 +151,7 @@ export function boot(root: HTMLElement): GameHandle {
     else showPrompt(prompt);
   }
 
-  function inspect(item: Interactable): void {
+  function inspect(item: InteractableSpec): void {
     const next = reduceFocus(focus, 'inspect');
     if (next.mode === focus.mode) return;
     focus = next;
@@ -154,6 +166,7 @@ export function boot(root: HTMLElement): GameHandle {
       hint: 'Press E or Return to continue.',
       actions: [{ label: 'Back', onSelect: closeInspect }],
     });
+    if (item.evidenceId !== undefined) evidenceStore.collect(item.evidenceId);
     lastAction = `inspected:${item.id}`;
   }
 
@@ -239,6 +252,7 @@ export function boot(root: HTMLElement): GameHandle {
     setTarget(null);
     // A puzzle session keeps its state; only its panel is put away.
     hidePuzzlePanels();
+    hideJournalPanel();
     openPause();
   }
 
@@ -251,18 +265,15 @@ export function boot(root: HTMLElement): GameHandle {
       input.exitLock();
       ambience.setActive(false);
       setTarget(null);
-      showPanel({
-        title: 'JOURNAL',
-        body: ['No evidence recorded yet.'],
-        hint: 'Press Tab or Return to continue.',
-        actions: [{ label: 'Return', onSelect: toggleJournal }],
-      });
+      showJournalPanel({ store: evidenceStore, onClose: toggleJournal });
+      lastAction = 'journal';
       return;
     }
 
-    hidePanel();
+    hideJournalPanel();
     input.requestLock();
     ambience.setActive(true);
+    lastAction = 'closed';
   }
 
   const input = createInput(canvas, {
@@ -328,6 +339,7 @@ export function boot(root: HTMLElement): GameHandle {
     loop.stop();
     hidePanel();
     hidePuzzlePanels();
+    hideJournalPanel();
     hidePrompt();
     // Input must stop too, or Tab could reopen a panel over this error.
     input.dispose();
@@ -355,7 +367,7 @@ export function boot(root: HTMLElement): GameHandle {
   if (debug !== null) {
     debug.setState(
       () =>
-        `mode=${focus.mode} | zone=${zoneAt(position.x, position.z)} | x=${position.x.toFixed(2)} z=${position.z.toFixed(2)} | target=${target?.id ?? 'none'} | power=${powerOn ? 'on' : 'off'} | evidence=${evidenceCount} | last=${lastAction}`,
+        `mode=${focus.mode} | zone=${zoneAt(position.x, position.z)} | x=${position.x.toFixed(2)} z=${position.z.toFixed(2)} | target=${target?.id ?? 'none'} | power=${powerOn ? 'on' : 'off'} | evidence=${evidenceStore.state().evidence.length} | flags=${evidenceStore.state().flags.length} | last=${lastAction}`,
     );
   }
 
@@ -414,6 +426,7 @@ export function boot(root: HTMLElement): GameHandle {
       canvas.remove();
       hidePanel();
       hidePuzzlePanels();
+      hideJournalPanel();
       hideOverlay();
     },
   };

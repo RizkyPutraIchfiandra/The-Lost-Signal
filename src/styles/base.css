@@ -307,6 +307,122 @@ body {
   margin: 0.25rem 0;
 }
 
+.journal {
+  justify-content: flex-start;
+  overflow-y: auto;
+  padding-top: 2.5rem;
+}
+
+.journal__count {
+  margin: 0;
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+}
+
+.journal__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 1rem;
+  width: min(92vw, 46rem);
+  margin-top: 0.9rem;
+  text-align: left;
+}
+
+.journal__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  max-height: 44vh;
+  overflow-y: auto;
+  padding-right: 0.2rem;
+}
+
+.journal__entry {
+  margin-top: 0;
+  padding: 0.5rem 0.7rem;
+  font-size: 0.78rem;
+  text-align: left;
+}
+
+.journal__entry[aria-pressed='true'] {
+  background: rgba(143, 179, 201, 0.12);
+  border-color: var(--accent);
+}
+
+.journal__detail {
+  max-height: 44vh;
+  overflow-y: auto;
+  padding-left: 0.8rem;
+  border-left: 2px solid rgba(143, 179, 201, 0.45);
+  font-size: 0.8rem;
+  line-height: 1.6;
+  color: #cfe3ee;
+}
+
+.journal__detail .panel__line {
+  margin: 0.25rem 0;
+}
+
+.journal__board {
+  width: min(92vw, 46rem);
+  margin-top: 1rem;
+}
+
+.journal__label {
+  margin: 0 0 0.35rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.18em;
+  color: var(--accent);
+}
+
+.journal__slots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+.journal__slot {
+  min-width: 11rem;
+  margin-top: 0;
+  font-size: 0.76rem;
+}
+
+.journal__slot[data-filled='false'] {
+  color: var(--muted);
+  border-color: rgba(143, 179, 201, 0.25);
+}
+
+.journal__arrow {
+  color: var(--muted);
+}
+
+.journal__inferences {
+  width: min(92vw, 46rem);
+  margin-top: 0.8rem;
+  text-align: left;
+}
+
+.journal__inference {
+  margin: 0.25rem 0;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: #cfe3ee;
+}
+
+@media (max-width: 640px) {
+  .journal__body {
+    grid-template-columns: 1fr;
+  }
+
+  .journal__list,
+  .journal__detail {
+    max-height: 30vh;
+  }
+}
+
 .prompt {
   position: absolute;
   left: 50%;

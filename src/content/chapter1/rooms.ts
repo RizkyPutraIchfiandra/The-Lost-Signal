@@ -1,5 +1,6 @@
 import { aabbFromCenter, type Aabb } from '../../core/geometry';
 import type { Interactable } from '../../interaction/targeting';
+import type { EvidenceId } from './evidence';
 import type { ArchivePuzzleId } from '../../puzzles/archive';
 import type { FusePuzzleId } from '../../puzzles/fuse';
 import type { TuningPuzzleId } from '../../puzzles/tuning';
@@ -26,6 +27,8 @@ export interface BoxSpec {
 export interface InteractableSpec extends Interactable {
   /** Present when using the object opens a puzzle instead of plain text. */
   readonly puzzle?: FusePuzzleId | TuningPuzzleId | ArchivePuzzleId;
+  /** Present when reading the object also files an evidence record. */
+  readonly evidenceId?: EvidenceId;
   readonly x: number;
   readonly y: number;
   readonly z: number;
@@ -135,6 +138,7 @@ export const INTERACTABLES: readonly InteractableSpec[] = [
   {
     id: 'reception-signin',
     label: 'Sign-in sheet',
+    evidenceId: 'ev-signin-sheet',
     details: [
       'The last line is dated 14 March, two days before the station went quiet.',
       'The name is smudged, but the time is legible: 23:40, forty minutes after the final transmission.',
@@ -144,6 +148,7 @@ export const INTERACTABLES: readonly InteractableSpec[] = [
   {
     id: 'reception-closure-notice',
     label: 'Closure notice',
+    evidenceId: 'ev-closure-notice',
     details: [
       '"Station 09 is scheduled for decommissioning. All transmissions cease at 23:00."',
       'The date has been written over twice. The newest ink is still glossy.',
@@ -183,6 +188,7 @@ export const INTERACTABLES: readonly InteractableSpec[] = [
   {
     id: 'control-maintenance-note',
     label: 'Maintenance note',
+    evidenceId: 'ev-maintenance-note',
     details: [
       '"If the array comes back on its own, do not answer it."',
       'A pencilled service line below it: "Array carrier 44.700 MHz. Drift tolerance ±0.050."',
