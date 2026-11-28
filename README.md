@@ -39,8 +39,8 @@ and a callsign reveal gated on all four documented objectives.
 Working: WASD movement, mouse look under pointer lock, collision, Esc pause, Tab journal, E
 interact, fuse routing, receiver tuning, archive matching, evidence collection and linking,
 versioned evidence and chapter-progress saves, Continue/New Game on the opening screen, master
-volume in the pause menu, procedural room tone, recorded log playback, window resize, WebGL2 and
-context-loss fallbacks.
+volume and mouse sensitivity in the pause menu, procedural room tone, recorded log playback with
+transcript line highlighting, window resize, WebGL2 and context-loss fallbacks.
 
 Recorded voice: `public/audio/*.mp3` is generated from `src/content/chapter1/narrative.ts` by
 `npm run voice` (Windows speech synthesis plus ffmpeg; regeneration needs Node 23.6+ because the

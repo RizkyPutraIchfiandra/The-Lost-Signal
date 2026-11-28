@@ -33,8 +33,11 @@ line from memory.
 ## Audio logs and narrative
 
 - [ ] The opening panel shows the 44.700 MHz transmission and assigns investigator WREN.
+- [ ] Listen plays the opening signal and highlights each line as it is spoken.
+- [ ] Begin/Continue stops the opening playback.
 - [ ] Reception recorder and array control recorder both show a transcript when used with E.
-- [ ] Each recording plays audible lines; closing the panel stops the audio immediately.
+- [ ] Each recording plays audible lines; the active transcript line is highlighted and closing
+      the panel stops the audio immediately.
 - [ ] Audio is subordinate to the transcript: every clue is readable with sound muted.
 - [ ] After fuse, receiver and archive work, the journal shows three DONE and one OPEN objective.
 - [ ] Closing the journal before the final connection does not trigger the reveal.
@@ -52,8 +55,10 @@ line from memory.
 
 - [ ] WASD and mouse look work; pitch stops before straight up/down.
 - [ ] Esc opens PAUSED, releases the mouse, and Resume restores control.
-- [ ] Settings opens from PAUSED, changes the master volume, and Back returns to PAUSED.
-- [ ] Volume survives a reload; log playback and room tone both follow it.
+- [ ] Settings opens from PAUSED and changes master volume and mouse sensitivity.
+- [ ] Both settings survive a reload; volume follows log playback and room tone, and a higher
+      sensitivity turns the view further for the same mouse movement.
+- [ ] BACK returns to PAUSED.
 - [ ] Esc inside Settings returns to PAUSED, not to play.
 - [ ] Tab moves focus inside a dialog and never reaches the game behind it.
 - [ ] Tab opens JOURNAL and releases the mouse; Tab cycles focus inside, CLOSE returns to play.

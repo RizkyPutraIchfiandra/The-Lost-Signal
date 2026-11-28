@@ -1,4 +1,8 @@
-import type { Settings } from '../settings/settings';
+import {
+  MAX_SENSITIVITY,
+  MIN_SENSITIVITY,
+  type Settings,
+} from '../settings/settings';
 import { trapFocus } from './focusTrap';
 
 const PANEL_ID = 'ui-settings';
@@ -13,9 +17,56 @@ export function hideSettingsPanel(): void {
   document.getElementById(PANEL_ID)?.remove();
 }
 
+interface RangeRowOptions {
+  readonly id: string;
+  readonly label: string;
+  readonly min: number;
+  readonly max: number;
+  readonly step: number;
+  readonly value: number;
+  readonly format: (value: number) => string;
+  readonly onInput: (value: number) => void;
+}
+
+function rangeRow(options: RangeRowOptions): HTMLElement {
+  const row = document.createElement('div');
+  row.className = 'settings__row';
+
+  const label = document.createElement('label');
+  label.className = 'settings__label';
+  label.htmlFor = options.id;
+  label.textContent = options.label;
+
+  const range = document.createElement('input');
+  range.id = options.id;
+  range.className = 'settings__range';
+  range.type = 'range';
+  range.min = String(options.min);
+  range.max = String(options.max);
+  range.step = String(options.step);
+  range.value = String(options.value);
+
+  const readout = document.createElement('output');
+  readout.className = 'settings__value';
+  readout.htmlFor = options.id;
+  readout.textContent = options.format(options.value);
+
+  range.addEventListener('input', () => {
+    const value = Number(range.value);
+    readout.textContent = options.format(value);
+    options.onInput(value);
+  });
+
+  row.append(label, range, readout);
+  return row;
+}
+
 export function showSettingsPanel(options: SettingsPanelOptions): void {
   hideSettingsPanel();
-  const { settings, onChange, onClose } = options;
+  const { onClose } = options;
+  // Local copy: moving one slider must not send the other one back to the
+  // value the panel opened with.
+  let current = options.settings;
 
   const panel = document.createElement('section');
   panel.id = PANEL_ID;
@@ -28,34 +79,33 @@ export function showSettingsPanel(options: SettingsPanelOptions): void {
   title.className = 'panel__title';
   title.textContent = 'SETTINGS';
 
-  const row = document.createElement('div');
-  row.className = 'settings__row';
-
-  const label = document.createElement('label');
-  label.className = 'settings__label';
-  label.htmlFor = 'settings-volume';
-  label.textContent = 'MASTER VOLUME';
-
-  const volume = document.createElement('input');
-  volume.id = 'settings-volume';
-  volume.className = 'settings__range';
-  volume.type = 'range';
-  volume.min = '0';
-  volume.max = '100';
-  volume.step = '5';
-  volume.value = String(Math.round(settings.volume * 100));
-
-  const readout = document.createElement('output');
-  readout.className = 'settings__value';
-  readout.htmlFor = 'settings-volume';
-  readout.textContent = `${volume.value}%`;
-
-  volume.addEventListener('input', () => {
-    readout.textContent = `${volume.value}%`;
-    onChange({ volume: Number(volume.value) / 100 });
+  const volume = rangeRow({
+    id: 'settings-volume',
+    label: 'MASTER VOLUME',
+    min: 0,
+    max: 100,
+    step: 5,
+    value: Math.round(current.volume * 100),
+    format: (value) => `${value}%`,
+    onInput: (value) => {
+      current = { ...current, volume: value / 100 };
+      options.onChange(current);
+    },
   });
 
-  row.append(label, volume, readout);
+  const sensitivity = rangeRow({
+    id: 'settings-sensitivity',
+    label: 'MOUSE SENSITIVITY',
+    min: Math.round(MIN_SENSITIVITY * 100),
+    max: Math.round(MAX_SENSITIVITY * 100),
+    step: 10,
+    value: Math.round(current.sensitivity * 100),
+    format: (value) => `${value}%`,
+    onInput: (value) => {
+      current = { ...current, sensitivity: value / 100 };
+      options.onChange(current);
+    },
+  });
 
   const back = document.createElement('button');
   back.type = 'button';
@@ -63,8 +113,8 @@ export function showSettingsPanel(options: SettingsPanelOptions): void {
   back.textContent = 'BACK';
   back.addEventListener('click', onClose);
 
-  panel.append(title, row, back);
+  panel.append(title, volume, sensitivity, back);
   trapFocus(panel);
   (document.getElementById('app') ?? document.body).append(panel);
-  volume.focus();
+  panel.querySelector<HTMLInputElement>('input')?.focus();
 }

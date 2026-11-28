@@ -57,7 +57,7 @@ import { hideArchivePanel, showArchivePanel } from '../ui/archivePanel';
 import { hideFusePanel, showFusePanel } from '../ui/fusePanel';
 import { hideJournalPanel, showJournalPanel } from '../ui/journalPanel';
 import { hideTuningPanel, showTuningPanel } from '../ui/tuningPanel';
-import { hidePanel, showPanel } from '../ui/panels';
+import { hidePanel, showPanel, type PanelHandle } from '../ui/panels';
 import { hideSettingsPanel, showSettingsPanel } from '../ui/settingsPanel';
 import { hidePrompt, showPrompt } from '../ui/prompt';
 import { hideOverlay, showOverlay } from '../ui/status';
@@ -75,6 +75,9 @@ const CONTROLS: readonly string[] = [
   'Tab — journal',
   'Esc — pause',
 ];
+
+/** The header is line 0 in every panel that carries a transcript. */
+const TRANSCRIPT_START = 1;
 
 /**
  * Runtime: one renderer, one world, one focus owner, one clock.
@@ -213,7 +216,7 @@ export function boot(root: HTMLElement): GameHandle {
     setTarget(null);
     hidePanel();
     hideJournalPanel();
-    showPanel({
+    const panel = showPanel({
       title: CHAPTER_REVEAL.title,
       body: [
         `— ${CHAPTER_REVEAL.label} · ${CHAPTER_REVEAL.timestamp} · ${CHAPTER_REVEAL.frequency} —`,
@@ -224,7 +227,9 @@ export function boot(root: HTMLElement): GameHandle {
       hint: 'Chapter 1 is complete. Close to finish the chapter.',
       actions: [{ label: 'Close', onSelect: closeReveal }],
     });
-    voice.play(CHAPTER_REVEAL.audioBase, CHAPTER_REVEAL.transcript.length);
+    voice.play(CHAPTER_REVEAL.audioBase, CHAPTER_REVEAL.transcript.length, (index) => {
+      panel.setActiveLine(index === null ? null : TRANSCRIPT_START + index);
+    });
     lastAction = 'reveal';
   }
 
@@ -271,7 +276,7 @@ export function boot(root: HTMLElement): GameHandle {
     ambience.setActive(false);
     setTarget(null);
     const audio = item.audioLogId === undefined ? undefined : audioLogById(item.audioLogId);
-    showPanel({
+    const panel = showPanel({
       title: audio?.title ?? item.label,
       body:
         audio === undefined
@@ -286,7 +291,11 @@ export function boot(root: HTMLElement): GameHandle {
       actions: [{ label: 'Back', onSelect: closeInspect }],
     });
     if (item.evidenceId !== undefined) evidenceStore.collect(item.evidenceId);
-    if (audio !== undefined) voice.play(audio.audioBase, audio.transcript.length);
+    if (audio !== undefined) {
+      voice.play(audio.audioBase, audio.transcript.length, (index) => {
+        panel.setActiveLine(index === null ? null : TRANSCRIPT_START + index);
+      });
+    }
     lastAction = `inspected:${item.id}`;
   }
 
@@ -348,6 +357,12 @@ export function boot(root: HTMLElement): GameHandle {
     maybePresentReveal();
   }
 
+  function playOpening(panel: PanelHandle): void {
+    voice.play(OPENING_TRANSMISSION.audioBase, OPENING_TRANSMISSION.transcript.length, (index) => {
+      panel.setActiveLine(index === null ? null : TRANSCRIPT_START + index);
+    });
+  }
+
   function newGame(): void {
     // The runtime owns live puzzle state, so a fresh chapter starts from a reload.
     clearChapterSaves(storage);
@@ -358,6 +373,7 @@ export function boot(root: HTMLElement): GameHandle {
     const next = reduceFocus(focus, 'resume');
     if (next.mode === focus.mode) return;
     focus = next;
+    voice.stop();
     hideSettingsPanel();
     hidePanel();
     input.requestLock();
@@ -543,7 +559,12 @@ export function boot(root: HTMLElement): GameHandle {
 
     if (focus.mode === 'playing') {
       if (look.x !== 0 || look.y !== 0) {
-        const next = applyLookDelta({ yaw, pitch }, look.x, look.y, LOOK_SENSITIVITY);
+        const next = applyLookDelta(
+        { yaw, pitch },
+        look.x,
+        look.y,
+        LOOK_SENSITIVITY * settings.sensitivity,
+      );
         yaw = next.yaw;
         pitch = next.pitch;
       }
@@ -570,7 +591,8 @@ export function boot(root: HTMLElement): GameHandle {
 
   const hasSave = loadEvidenceSave(storage) !== null || loadProgressSave(storage) !== null;
 
-  showPanel({
+  let titlePanel: PanelHandle | null = null;
+  titlePanel = showPanel({
     title: 'THE LOST SIGNAL',
     body: [
       `— ${OPENING_TRANSMISSION.label} · ${OPENING_TRANSMISSION.frequency} —`,
@@ -581,14 +603,28 @@ export function boot(root: HTMLElement): GameHandle {
       ...CONTROLS,
     ],
     hint: hasSave
-      ? 'Continue restores the last session. New Game clears saved progress.'
-      : 'Click Begin to capture mouse look. Esc pauses at any time.',
+      ? 'Listen plays the signal. Continue restores the last session; New Game clears saved progress.'
+      : 'Listen plays the signal. Begin captures mouse look; Esc pauses at any time.',
     actions: hasSave
       ? [
           { label: 'Continue', onSelect: requestResume },
           { label: 'New Game', onSelect: newGame },
+          {
+            label: 'Listen',
+            onSelect: () => {
+              if (titlePanel !== null) playOpening(titlePanel);
+            },
+          },
         ]
-      : [{ label: 'Begin', onSelect: requestResume }],
+      : [
+          { label: 'Begin', onSelect: requestResume },
+          {
+            label: 'Listen',
+            onSelect: () => {
+              if (titlePanel !== null) playOpening(titlePanel);
+            },
+          },
+        ],
   });
 
   return {

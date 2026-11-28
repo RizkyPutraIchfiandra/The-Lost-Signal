@@ -103,6 +103,15 @@ body {
 
 .panel__line {
   color: var(--fg);
+  padding: 0.05rem 0.45rem;
+  border-radius: 2px;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.panel__line--active {
+  color: #f4faff;
+  background: rgba(143, 179, 201, 0.18);
+  box-shadow: inset 2px 0 0 var(--accent);
 }
 
 .panel__hint {
@@ -483,9 +492,11 @@ body {
 }
 
 .settings__label {
+  min-width: 10.5rem;
   font-size: 0.72rem;
   letter-spacing: 0.12em;
   color: var(--muted);
+  text-align: left;
 }
 
 .settings__range {

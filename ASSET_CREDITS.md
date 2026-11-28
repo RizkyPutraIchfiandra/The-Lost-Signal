@@ -5,9 +5,10 @@
 - All colours and materials are authored in source.
 - No textures or models are loaded from disk or network.
 - Recorded voice lines in `public/audio/*.mp3` are generated locally from
-  `src/content/chapter1/narrative.ts` by `scripts/generate-voice.mjs`, using the Windows
-  `System.Speech` synthesizer (Microsoft David Desktop) and ffmpeg. They are original output of
-  this project's own script, not third-party recordings. Regenerate with `npm run voice`.
+  `src/content/chapter1/narrative.ts` by `scripts/generate-voice.mjs`, using an installed en-US
+  Windows `System.Speech` voice (Microsoft David Desktop on the authoring machine) and ffmpeg.
+  They are original output of this project's own script, not third-party recordings. Regenerate
+  with `npm run voice`.
 
 ## Tooling and libraries
 - three.js — MIT licence, https://threejs.org

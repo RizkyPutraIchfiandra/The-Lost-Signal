@@ -14,13 +14,17 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const { AUDIO_LOGS, CHAPTER_REVEAL } = await import(
+const { AUDIO_LOGS, CHAPTER_REVEAL, OPENING_TRANSMISSION } = await import(
   new URL('../src/content/chapter1/narrative.ts', import.meta.url).href
 );
 
 const spoken = (text) => text.replace(/^["“]|["”]$/g, '').trim();
 
 const lines = [
+  ...OPENING_TRANSMISSION.transcript.map((text, index) => ({
+    base: `${OPENING_TRANSMISSION.audioBase}-${index + 1}`,
+    text: spoken(text),
+  })),
   ...AUDIO_LOGS.flatMap((log) =>
     log.transcript.map((text, index) => ({
       base: `${log.audioBase}-${index + 1}`,

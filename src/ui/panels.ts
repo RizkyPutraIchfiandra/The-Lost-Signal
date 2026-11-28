@@ -1,6 +1,7 @@
 import { trapFocus } from './focusTrap';
 
 const PANEL_ID = 'ui-panel';
+const ACTIVE_LINE_CLASS = 'panel__line--active';
 
 export interface PanelAction {
   readonly label: string;
@@ -14,7 +15,14 @@ export interface PanelOptions {
   readonly actions?: readonly PanelAction[];
 }
 
-export function showPanel(options: PanelOptions): void {
+export interface PanelHandle {
+  readonly element: HTMLElement;
+  /** Body lines in render order, so a transcript can follow the voice. */
+  readonly lines: readonly HTMLElement[];
+  setActiveLine(index: number | null): void;
+}
+
+export function showPanel(options: PanelOptions): PanelHandle {
   hidePanel();
 
   const panel = document.createElement('section');
@@ -29,11 +37,13 @@ export function showPanel(options: PanelOptions): void {
   title.textContent = options.title;
   panel.append(title);
 
+  const lines: HTMLElement[] = [];
   for (const text of options.body ?? []) {
     const line = document.createElement('p');
     line.className = 'panel__line';
     line.textContent = text;
     panel.append(line);
+    lines.push(line);
   }
 
   if (options.hint !== undefined) {
@@ -53,9 +63,17 @@ export function showPanel(options: PanelOptions): void {
     panel.append(button);
   }
 
+  function setActiveLine(index: number | null): void {
+    for (const line of lines) line.classList.remove(ACTIVE_LINE_CLASS);
+    const line = index === null ? undefined : lines[index];
+    line?.classList.add(ACTIVE_LINE_CLASS);
+  }
+
   trapFocus(panel);
   (document.getElementById('app') ?? document.body).append(panel);
   panel.querySelector('button')?.focus();
+
+  return { element: panel, lines, setActiveLine };
 }
 
 export function hidePanel(): void {

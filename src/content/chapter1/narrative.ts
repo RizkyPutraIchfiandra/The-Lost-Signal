@@ -10,6 +10,8 @@ export interface TransmissionSpec {
   readonly source: string;
   readonly timestamp: string;
   readonly frequency: string;
+  /** One recorded line per file, same naming rule as the audio logs. */
+  readonly audioBase: string;
   readonly transcript: readonly string[];
 }
 
@@ -19,6 +21,7 @@ export const OPENING_TRANSMISSION = {
   source: 'Field receiver — unattended',
   timestamp: 'now',
   frequency: '44.700 MHz',
+  audioBase: 'audio/opening-2312',
   transcript: [
     '"Field investigator. Your telemetry stopped at 23:12."',
     '"Confirm you are receiving. Reply on the old band."',
