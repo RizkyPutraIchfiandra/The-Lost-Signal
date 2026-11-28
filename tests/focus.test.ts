@@ -54,6 +54,11 @@ describe('reduceFocus', () => {
     expect(reduceFocus(playing, 'closeInspect')).toBe(playing);
   });
 
+  it('keeps inspection modal against journal and resume', () => {
+    expect(reduceFocus(inspecting, 'toggleJournal')).toBe(inspecting);
+    expect(reduceFocus(inspecting, 'resume')).toBe(inspecting);
+  });
+
   it('pauses out of inspection, because Esc always opens pause', () => {
     expect(reduceFocus(inspecting, 'pause')).toEqual({ mode: 'paused' });
   });

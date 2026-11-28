@@ -10,7 +10,7 @@ import {
   type RayPick,
 } from '../src/interaction/targeting';
 import { EYE_HEIGHT } from '../src/player/config';
-import { createCamera } from '../src/rendering/camera';
+import { applyCamera, createCamera } from '../src/rendering/camera';
 import { createWorld } from '../src/rendering/world';
 
 const catalog: readonly Interactable[] = [
@@ -95,6 +95,20 @@ describe('camera raycast against the chapter 1 scene', () => {
         const found = resolveTarget(world.raycast(camera), INTERACT_RANGE, INTERACTABLES);
         expect(found?.id, item.id).toBe(item.id);
       }
+    } finally {
+      world.dispose();
+    }
+  });
+
+  it('uses the camera pose set this frame, without waiting for a render', () => {
+    const world = createWorld();
+    const camera = createCamera();
+    try {
+      // Same path as the runtime: applyCamera writes position/rotation only.
+      applyCamera(camera, { x: 0.9, z: 7.3 }, 0, Math.atan2(1.08 - EYE_HEIGHT, 1.2), EYE_HEIGHT);
+
+      const found = resolveTarget(world.raycast(camera), INTERACT_RANGE, INTERACTABLES);
+      expect(found?.id).toBe('reception-signin');
     } finally {
       world.dispose();
     }

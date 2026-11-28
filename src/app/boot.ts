@@ -44,8 +44,8 @@ const CONTROLS: readonly string[] = [
 ];
 
 /**
- * M1/M2 runtime: one renderer, one world, one focus owner, one clock.
- * Interaction targets and puzzle content are not implemented yet.
+ * Runtime: one renderer, one world, one focus owner, one clock.
+ * Interaction is implemented; puzzles, evidence and saves are not.
  */
 export function boot(root: HTMLElement): GameHandle {
   showOverlay('THE LOST SIGNAL', 'Restoring equipment…');

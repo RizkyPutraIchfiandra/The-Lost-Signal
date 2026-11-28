@@ -94,6 +94,10 @@ export function createWorld(): World {
     scene.add(light);
   }
 
+  // Static scene; world matrices are needed even before the first render
+  // (tests, and the first targeting pass).
+  scene.updateMatrixWorld(true);
+
   const raycaster = new THREE.Raycaster();
   const screenCentre = new THREE.Vector2(0, 0);
 
@@ -102,9 +106,9 @@ export function createWorld(): World {
     colliders: collidersFor(ROOM_BOXES),
     spawn: { x: SPAWN.x, z: SPAWN.z, yaw: SPAWN.yaw },
     raycast(camera): readonly RayPick[] {
-      // The renderer normally refreshes matrices; tests and the first frame
-      // before render need them valid too.
-      scene.updateMatrixWorld(true);
+      // The renderer updates this only after our targeting pass, so without
+      // this the ray would trail the camera by one frame.
+      camera.updateMatrixWorld();
       raycaster.setFromCamera(screenCentre, camera);
       return raycaster.intersectObjects(scene.children, true).map((hit) => ({
         interactableId: interactableIdOf(hit.object),
