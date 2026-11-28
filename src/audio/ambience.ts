@@ -3,6 +3,8 @@ export interface Ambience {
   setActive(active: boolean): void;
   /** 0 mutes the room tone without tearing down the graph. */
   setVolume(volume: number): void;
+  /** Lowers the room tone so a voice line stays legible over it. */
+  setDucked(ducked: boolean): void;
   dispose(): void;
 }
 
@@ -19,6 +21,13 @@ export function createAmbience(): Ambience {
   let disposed = false;
   let active = false;
   let volume = 1;
+  let ducked = false;
+
+  const DUCK_FACTOR = 0.3;
+
+  function targetGain(): number {
+    return active ? ACTIVE_GAIN * volume * (ducked ? DUCK_FACTOR : 1) : 0;
+  }
 
   function ensure(): AudioContext | null {
     if (disposed) return null;
@@ -83,7 +92,7 @@ export function createAmbience(): Ambience {
 
       const now = ctx.currentTime;
       master.gain.cancelScheduledValues(now);
-      master.gain.setTargetAtTime(active ? ACTIVE_GAIN * volume : 0, now, 0.5);
+      master.gain.setTargetAtTime(targetGain(), now, 0.5);
     },
 
     setVolume(next: number): void {
@@ -91,7 +100,15 @@ export function createAmbience(): Ambience {
       if (!active || context === null || master === null) return;
       const now = context.currentTime;
       master.gain.cancelScheduledValues(now);
-      master.gain.setTargetAtTime(ACTIVE_GAIN * volume, now, 0.1);
+      master.gain.setTargetAtTime(targetGain(), now, 0.1);
+    },
+
+    setDucked(next: boolean): void {
+      ducked = next;
+      if (!active || context === null || master === null) return;
+      const now = context.currentTime;
+      master.gain.cancelScheduledValues(now);
+      master.gain.setTargetAtTime(targetGain(), now, 0.2);
     },
 
     dispose(): void {

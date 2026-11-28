@@ -60,6 +60,7 @@ import { hideTuningPanel, showTuningPanel } from '../ui/tuningPanel';
 import { hidePanel, showPanel, type PanelHandle } from '../ui/panels';
 import { hideSettingsPanel, showSettingsPanel } from '../ui/settingsPanel';
 import { hidePrompt, showPrompt } from '../ui/prompt';
+import { ensureReticle, setReticleTargeting } from '../ui/reticle';
 import { hideOverlay, showOverlay } from '../ui/status';
 
 export interface GameHandle {
@@ -112,6 +113,7 @@ export function boot(root: HTMLElement): GameHandle {
   const canvas = renderer.domElement;
   canvas.tabIndex = 0;
   root.append(canvas);
+  ensureReticle(root);
 
   const storage = browserStorage();
   const savedProgress = loadProgressSave(storage) ?? EMPTY_PROGRESS;
@@ -205,6 +207,16 @@ export function boot(root: HTMLElement): GameHandle {
     const prompt = promptFor(target, verb);
     if (prompt === null) hidePrompt();
     else showPrompt(prompt);
+    setReticleTargeting(next !== null);
+  }
+
+  /** Room tone steps back under a voice line so the transcript stays legible. */
+  function playVoice(base: string, lineCount: number, panel: PanelHandle): void {
+    ambience.setDucked(true);
+    voice.play(base, lineCount, (index) => {
+      panel.setActiveLine(index === null ? null : TRANSCRIPT_START + index);
+      if (index === null) ambience.setDucked(false);
+    });
   }
 
   function presentReveal(): void {
@@ -227,9 +239,7 @@ export function boot(root: HTMLElement): GameHandle {
       hint: 'Chapter 1 is complete. Close to finish the chapter.',
       actions: [{ label: 'Close', onSelect: closeReveal }],
     });
-    voice.play(CHAPTER_REVEAL.audioBase, CHAPTER_REVEAL.transcript.length, (index) => {
-      panel.setActiveLine(index === null ? null : TRANSCRIPT_START + index);
-    });
+    playVoice(CHAPTER_REVEAL.audioBase, CHAPTER_REVEAL.transcript.length, panel);
     lastAction = 'reveal';
   }
 
@@ -291,11 +301,7 @@ export function boot(root: HTMLElement): GameHandle {
       actions: [{ label: 'Back', onSelect: closeInspect }],
     });
     if (item.evidenceId !== undefined) evidenceStore.collect(item.evidenceId);
-    if (audio !== undefined) {
-      voice.play(audio.audioBase, audio.transcript.length, (index) => {
-        panel.setActiveLine(index === null ? null : TRANSCRIPT_START + index);
-      });
-    }
+    if (audio !== undefined) playVoice(audio.audioBase, audio.transcript.length, panel);
     lastAction = `inspected:${item.id}`;
   }
 
@@ -358,9 +364,7 @@ export function boot(root: HTMLElement): GameHandle {
   }
 
   function playOpening(panel: PanelHandle): void {
-    voice.play(OPENING_TRANSMISSION.audioBase, OPENING_TRANSMISSION.transcript.length, (index) => {
-      panel.setActiveLine(index === null ? null : TRANSCRIPT_START + index);
-    });
+    playVoice(OPENING_TRANSMISSION.audioBase, OPENING_TRANSMISSION.transcript.length, panel);
   }
 
   function newGame(): void {

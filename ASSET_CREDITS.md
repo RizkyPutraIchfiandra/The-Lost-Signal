@@ -3,7 +3,8 @@
 ## Runtime assets
 - All geometry is procedural placeholder geometry generated in code.
 - All colours and materials are authored in source.
-- No textures or models are loaded from disk or network.
+- No textures or models are loaded from disk or network. The floor grid is a procedural canvas
+  texture drawn at runtime by `src/rendering/textures.ts`; it ships as code, not as an image file.
 - Recorded voice lines in `public/audio/*.mp3` are generated locally from
   `src/content/chapter1/narrative.ts` by `scripts/generate-voice.mjs`, using an installed en-US
   Windows `System.Speech` voice (Microsoft David Desktop on the authoring machine) and ffmpeg.

@@ -18,6 +18,10 @@ export interface BoxSpec {
   readonly height: number;
   readonly color: number;
   readonly emissive?: number;
+  /** Emission strength for screens, fixtures and wayfinding strips. */
+  readonly emissiveIntensity?: number;
+  readonly roughness?: number;
+  readonly metalness?: number;
   /**
    * false for wall-mounted papers, signs and overhead fixtures. Collision is a
    * flat footprint, so anything not resting on the floor must opt out.
@@ -51,12 +55,12 @@ export interface LightSpec {
   readonly powered?: boolean;
 }
 
-const WALL = 0x1f2833;
-const WALL_DARK = 0x1a222c;
+const WALL = 0x2f3d4c;
+const WALL_DARK = 0x27323f;
 export const FLOOR_COLOR = 0x151b22;
 const CEILING = 0x0e141b;
-const PROP = 0x3a4a58;
-const PROP_DARK = 0x2b3846;
+const PROP = 0x46596b;
+const PROP_DARK = 0x35455a;
 const ACCENT = 0xd9b26a;
 const COOL_LIGHT = 0xbfd6e6;
 
@@ -93,9 +97,46 @@ export const ROOM_BOXES: readonly BoxSpec[] = [
   { x: 2.2, z: 8.2, width: 1.2, depth: 0.6, height: 0.55, color: PROP_DARK },
   { x: -5.2, z: 8.6, width: 0.5, depth: 0.5, height: 1.9, color: PROP_DARK },
 
+  // Reception set dressing: desk equipment, seating and storage.
+  { x: 1.5, z: 5.95, y: 1.34, width: 0.62, height: 0.34, depth: 0.06, color: 0x0b1418, emissive: 0x2b8f7e, emissiveIntensity: 0.75, roughness: 0.4, solid: false },
+  { x: 1.5, z: 6.0, y: 1.11, width: 0.12, height: 0.12, depth: 0.12, color: PROP_DARK, solid: false },
+  { x: 1.5, z: 6.35, y: 1.08, width: 0.5, height: 0.03, depth: 0.16, color: PROP_DARK, solid: false },
+  { x: 0.15, z: 6.1, y: 1.42, width: 0.18, height: 0.07, depth: 0.18, color: 0x1a130a, emissive: 0xffcf9e, emissiveIntensity: 1.1, solid: false },
+  { x: 0.15, z: 6.1, y: 1.22, width: 0.035, height: 0.33, depth: 0.035, color: PROP_DARK, solid: false },
+  // Chair: split into parts, all non-solid so the walk route stays clear.
+  { x: 1.5, z: 7.15, y: 0.48, width: 0.52, height: 0.08, depth: 0.52, color: PROP_DARK, solid: false },
+  { x: 1.5, z: 7.39, y: 0.84, width: 0.52, height: 0.55, depth: 0.08, color: PROP_DARK, solid: false },
+  { x: 1.5, z: 7.15, y: 0.22, width: 0.1, height: 0.44, depth: 0.1, color: 0x24303c, solid: false },
+  { x: -5.25, z: 6.4, width: 0.85, depth: 0.55, height: 1.25, color: PROP_DARK, roughness: 0.5, metalness: 0.3 },
+  { x: -5.25, z: 6.69, y: 0.92, width: 0.5, height: 0.03, depth: 0.02, color: 0x7d8794, solid: false },
+  { x: -5.25, z: 6.69, y: 0.58, width: 0.5, height: 0.03, depth: 0.02, color: 0x7d8794, solid: false },
+  { x: -5.3, z: 3.6, width: 0.6, depth: 1.8, height: 0.42, color: PROP_DARK },
+  { x: -1.5, z: 9.77, y: 2.35, width: 0.42, height: 0.42, depth: 0.04, color: 0x0d1418, emissive: 0x8fb3c9, emissiveIntensity: 0.3, solid: false },
+  // Wall vent: housing plus three slats.
+  { x: 2.78, z: 7.0, y: 2.5, width: 0.05, height: 0.55, depth: 0.9, color: 0x0d1418, solid: false },
+  { x: 2.75, z: 7.0, y: 2.68, width: 0.04, height: 0.03, depth: 0.78, color: 0x3a4a58, solid: false },
+  { x: 2.75, z: 7.0, y: 2.5, width: 0.04, height: 0.03, depth: 0.78, color: 0x3a4a58, solid: false },
+  { x: 2.75, z: 7.0, y: 2.32, width: 0.04, height: 0.03, depth: 0.78, color: 0x3a4a58, solid: false },
+  { x: 0.6, z: 6.0, y: 0.03, width: 2.8, height: 0.02, depth: 0.06, color: 0x0b1116, solid: false },
+
+  // Baseboards break the large wall planes and ground the room.
+  { x: -1.5, z: 9.78, y: 0.07, width: 9.1, height: 0.14, depth: 0.05, color: 0x0c1218, solid: false },
+  { x: 2.78, z: 6.0, y: 0.07, width: 0.05, height: 0.14, depth: 7.5, color: 0x0c1218, solid: false },
+  { x: -5.78, z: 6.0, y: 0.07, width: 0.05, height: 0.14, depth: 7.5, color: 0x0c1218, solid: false },
+
   // Corridor overhead cable trays; non-solid because they clear head height.
   { x: -2.85, z: -4.6, y: 2.5, width: 0.25, depth: 2.2, height: 0.35, color: PROP_DARK, solid: false },
   { x: -1.15, z: 0.4, y: 2.4, width: 0.25, depth: 1.4, height: 0.3, color: PROP_DARK, solid: false },
+
+  // Corridor services: conduit, junction box and floor guidance.
+  { x: -1.18, z: -2.0, y: 2.2, width: 0.07, depth: 7.4, height: 0.07, color: 0x3a4a58, roughness: 0.35, metalness: 0.5, solid: false },
+  { x: -1.18, z: 1.4, y: 2.0, width: 0.07, depth: 0.07, height: 1.1, color: 0x3a4a58, roughness: 0.35, metalness: 0.5, solid: false },
+  { x: -1.18, z: -5.4, y: 2.0, width: 0.07, depth: 0.07, height: 1.1, color: 0x3a4a58, roughness: 0.35, metalness: 0.5, solid: false },
+  { x: -1.16, z: -0.6, y: 1.5, width: 0.14, depth: 0.4, height: 0.5, color: PROP_DARK, solid: false },
+  { x: -2.81, z: -2.4, y: 1.5, width: 0.02, depth: 0.74, height: 0.9, color: 0x161007, emissive: 0x8a6a2a, emissiveIntensity: 0.35, solid: false },
+  { x: -2.72, z: -2.0, y: 0.015, width: 0.05, depth: 7.4, height: 0.02, color: 0x0d1a1c, emissive: 0x7fb6c9, emissiveIntensity: 1.1, solid: false },
+  { x: -2, z: 1.84, y: 0.02, width: 1.5, depth: 0.08, height: 0.02, color: 0x0d1a1c, emissive: 0xbfd6e6, emissiveIntensity: 0.9, solid: false },
+  { x: -2, z: -5.86, y: 0.02, width: 1.5, depth: 0.08, height: 0.02, color: 0x0d1a1c, emissive: 0xbfd6e6, emissiveIntensity: 0.9, solid: false },
 
   // Control room props.
   { x: -5.4, z: -8.2, width: 2.6, depth: 1, height: 1.15, color: PROP },
@@ -104,15 +145,39 @@ export const ROOM_BOXES: readonly BoxSpec[] = [
   { x: 1, z: -7.2, width: 0.9, depth: 0.9, height: 0.8, color: PROP_DARK },
   { x: -4.4, z: -10.8, width: 1.2, depth: 0.8, height: 0.75, color: PROP_DARK },
 
-  // Wayfinding strips above both corridor mouths.
-  { x: -2, z: 1.85, y: 2.6, width: 1.6, depth: 0.06, height: 0.22, color: 0x0d1a1c, emissive: COOL_LIGHT, solid: false },
-  { x: -2, z: -5.85, y: 2.6, width: 1.6, depth: 0.06, height: 0.22, color: 0x0d1a1c, emissive: COOL_LIGHT, solid: false },
+  // Control room set dressing: monitor bank, rack, archive screen, crates.
+  { x: -6.2, z: -7.95, y: 1.42, width: 0.5, height: 0.3, depth: 0.05, color: 0x0a1214, emissive: 0x2f9f8a, emissiveIntensity: 0.7, roughness: 0.4, solid: false },
+  { x: -4.6, z: -7.95, y: 1.42, width: 0.5, height: 0.3, depth: 0.05, color: 0x0a1214, emissive: 0xd9b26a, emissiveIntensity: 0.55, roughness: 0.4, solid: false },
+  { x: -6.3, z: -10.1, width: 0.7, depth: 0.9, height: 1.9, color: PROP_DARK, roughness: 0.5, metalness: 0.25 },
+  { x: -6.42, z: -9.63, y: 1.12, width: 0.05, height: 0.025, depth: 0.03, color: 0x0a1414, emissive: 0x6fe0c0, emissiveIntensity: 1.4, solid: false },
+  { x: -6.42, z: -9.63, y: 1.32, width: 0.05, height: 0.025, depth: 0.03, color: 0x0a1414, emissive: 0x6fe0c0, emissiveIntensity: 1.4, solid: false },
+  { x: -6.42, z: -9.63, y: 1.52, width: 0.05, height: 0.025, depth: 0.03, color: 0x0a1414, emissive: 0xd9b26a, emissiveIntensity: 1.2, solid: false },
+  { x: 0.6, z: -10.72, y: 1.58, width: 0.9, height: 0.45, depth: 0.05, color: 0x0a1214, emissive: 0xd9b26a, emissiveIntensity: 0.5, roughness: 0.4, solid: false },
+  { x: 0.6, z: -10.2, y: 1.29, width: 0.5, height: 0.03, depth: 0.16, color: PROP_DARK, solid: false },
+  { x: 1.2, z: -9.9, y: 0.48, width: 0.5, height: 0.08, depth: 0.5, color: PROP_DARK, solid: false },
+  { x: 1.2, z: -9.66, y: 0.84, width: 0.5, height: 0.55, depth: 0.08, color: PROP_DARK, solid: false },
+  { x: 1.2, z: -9.9, y: 0.22, width: 0.1, height: 0.44, depth: 0.1, color: 0x24303c, solid: false },
+  { x: -6.79, z: -8.6, y: 2.0, width: 0.04, height: 0.9, depth: 1.4, color: 0x0c171a, emissive: 0x4f8f9f, emissiveIntensity: 0.3, solid: false },
+  { x: -2.5, z: -10.6, y: 2.75, width: 4.0, height: 0.08, depth: 0.08, color: 0x3a4a58, roughness: 0.35, metalness: 0.5, solid: false },
+  { x: -2.5, z: -7.4, y: 2.75, width: 3.2, height: 0.08, depth: 0.08, color: 0x3a4a58, roughness: 0.35, metalness: 0.5, solid: false },
+  { x: -2, z: -8.2, y: 0.015, width: 0.05, depth: 3.4, height: 0.02, color: 0x0d1a1c, emissive: 0x7fb6c9, emissiveIntensity: 1.1, solid: false },
+  { x: -2, z: -6.16, y: 0.02, width: 1.4, depth: 0.08, height: 0.02, color: 0x0d1a1c, emissive: 0xbfd6e6, emissiveIntensity: 0.9, solid: false },
+  { x: 1.45, z: -8.5, width: 0.65, depth: 0.65, height: 0.55, color: PROP_DARK },
+  { x: 1.4, z: -9.2, width: 0.5, depth: 0.5, height: 0.38, color: 0x24303c },
+  { x: -2.5, z: -11.78, y: 0.07, width: 9.1, height: 0.14, depth: 0.05, color: 0x0c1218, solid: false },
+  { x: 1.78, z: -9.0, y: 0.07, width: 0.05, height: 0.14, depth: 6.1, color: 0x0c1218, solid: false },
+  { x: -6.78, z: -9.0, y: 0.07, width: 0.05, height: 0.14, depth: 6.1, color: 0x0c1218, solid: false },
 
-  // Ceiling fixtures; the visible partner of each room light.
-  { x: -1.5, z: 6.5, y: 3.1, width: 2.4, depth: 1.2, height: 0.06, color: 0x101a22, emissive: COOL_LIGHT, solid: false },
-  { x: -2, z: 0.5, y: 3.1, width: 0.7, depth: 1.2, height: 0.06, color: 0x101a22, emissive: COOL_LIGHT, solid: false },
-  { x: -2, z: -4.2, y: 3.1, width: 0.7, depth: 1.2, height: 0.06, color: 0x101a22, emissive: COOL_LIGHT, solid: false },
-  { x: -2.5, z: -9, y: 3.1, width: 2.4, depth: 1.2, height: 0.06, color: 0x101a22, emissive: COOL_LIGHT, solid: false },
+  // Wayfinding strips above both corridor mouths.
+  { x: -2, z: 1.85, y: 2.6, width: 1.6, depth: 0.06, height: 0.22, color: 0x0d1a1c, emissive: COOL_LIGHT, emissiveIntensity: 1.5, solid: false },
+  { x: -2, z: -5.85, y: 2.6, width: 1.6, depth: 0.06, height: 0.22, color: 0x0d1a1c, emissive: COOL_LIGHT, emissiveIntensity: 1.5, solid: false },
+
+  // Ceiling fixtures; the visible partner of each room light. Their emission is
+  // capped so the point light does not clip the fixture to pure white.
+  { x: -1.5, z: 6.5, y: 3.1, width: 2.4, depth: 1.2, height: 0.06, color: 0x101a22, emissive: COOL_LIGHT, emissiveIntensity: 0.4, solid: false },
+  { x: -2, z: 0.5, y: 3.1, width: 0.7, depth: 1.2, height: 0.06, color: 0x101a22, emissive: COOL_LIGHT, emissiveIntensity: 0.4, solid: false },
+  { x: -2, z: -4.2, y: 3.1, width: 0.7, depth: 1.2, height: 0.06, color: 0x101a22, emissive: COOL_LIGHT, emissiveIntensity: 0.4, solid: false },
+  { x: -2.5, z: -9, y: 3.1, width: 2.4, depth: 1.2, height: 0.06, color: 0x101a22, emissive: COOL_LIGHT, emissiveIntensity: 0.4, solid: false },
 ];
 
 /** Flat footprints only; non-solid pieces are decorative or overhead. */
@@ -124,12 +189,14 @@ export function collidersFor(boxes: readonly BoxSpec[] = ROOM_BOXES): Aabb[] {
 
 /** Light positions follow the fixtures, so the room never glows from nowhere. */
 export const ROOM_LIGHTS: readonly LightSpec[] = [
-  { x: -1.5, y: 2.85, z: 6.5, intensity: 34, distance: 18, color: 0xd6e6f2 },
-  { x: 1, y: 1.45, z: 6.2, intensity: 3.2, distance: 4.5, color: 0xffcf9e },
-  { x: -2, y: 2.8, z: 0.5, intensity: 9, distance: 8, color: 0xbcd4e4, powered: true },
-  { x: -2, y: 2.8, z: -4.2, intensity: 9, distance: 8, color: 0xbcd4e4, powered: true },
-  { x: -2.5, y: 2.85, z: -9, intensity: 34, distance: 18, color: 0xc2d8e8 },
-  { x: -5.4, y: 1.5, z: -8, intensity: 5, distance: 5, color: 0x6fe0c0 },
+  { x: -1.5, y: 2.6, z: 6.5, intensity: 12, distance: 13, color: 0xd6e6f2 },
+  { x: 1, y: 1.45, z: 6.2, intensity: 2.6, distance: 4.2, color: 0xffcf9e },
+  { x: 2.3, y: 2.1, z: 7.2, intensity: 3, distance: 4.5, color: 0xffd7b0 },
+  { x: -2, y: 2.55, z: 0.5, intensity: 7, distance: 7.5, color: 0xbcd4e4, powered: true },
+  { x: -2, y: 2.55, z: -4.2, intensity: 7, distance: 7.5, color: 0xbcd4e4, powered: true },
+  { x: -2.5, y: 2.65, z: -9, intensity: 18, distance: 14, color: 0xc2d8e8 },
+  { x: -5.4, y: 1.5, z: -8, intensity: 3.6, distance: 4.5, color: 0x6fe0c0 },
+  { x: -6.1, y: 1.7, z: -10, intensity: 2.4, distance: 3.6, color: 0x4fbfa8 },
 ];
 
 /**

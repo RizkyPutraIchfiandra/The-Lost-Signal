@@ -47,6 +47,12 @@ Recorded voice: `public/audio/*.mp3` is generated from `src/content/chapter1/nar
 script imports TypeScript directly). Nothing is downloaded. The transcripts in the panels carry
 the same information if audio is blocked or muted.
 
+Presentation: dark industrial palette with a cool key light and warm practicals, emissive
+fixtures, screens and wayfinding strips, a procedural floor grid, centred reticle that reacts to a
+valid target, and keycap-styled interaction prompts. Room tone ducks under recorded voice lines.
+The measured budget at 1280x720 was about 74 draw calls and 880 triangles in the busiest room,
+holding 60 fps on the authoring machine.
+
 Not built yet: Chapters 2–4, credits beyond the Chapter 1 end card, and any ending branch.
 Chapter 1 ends with the reveal and the end card.
 
