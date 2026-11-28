@@ -1,6 +1,7 @@
 import { aabbFromCenter, type Aabb } from '../../core/geometry';
 import type { Interactable } from '../../interaction/targeting';
 import type { FusePuzzleId } from '../../puzzles/fuse';
+import type { TuningPuzzleId } from '../../puzzles/tuning';
 
 export type ZoneId = 'reception' | 'corridor' | 'control';
 
@@ -23,7 +24,7 @@ export interface BoxSpec {
 
 export interface InteractableSpec extends Interactable {
   /** Present when using the object opens a puzzle instead of plain text. */
-  readonly puzzle?: FusePuzzleId;
+  readonly puzzle?: FusePuzzleId | TuningPuzzleId;
   readonly x: number;
   readonly y: number;
   readonly z: number;
@@ -161,8 +162,9 @@ export const INTERACTABLES: readonly InteractableSpec[] = [
   {
     id: 'control-receiver',
     label: 'Receiver console',
+    puzzle: 'frequency-tuning',
     details: [
-      'The carrier is still warm. Someone left it tuned to 41.2 MHz.',
+      'The carrier is still warm. The dial has drifted off the band since the power died.',
       'The input cable is cut cleanly, not unplugged. Someone wanted it to receive only.',
     ],
     x: -5.4, y: 1.2, z: -8.2, width: 2.2, height: 0.1, depth: 0.7,
@@ -181,6 +183,7 @@ export const INTERACTABLES: readonly InteractableSpec[] = [
     label: 'Maintenance note',
     details: [
       '"If the array comes back on its own, do not answer it."',
+      'A pencilled service line below it: "Array carrier 44.700 MHz. Drift tolerance ±0.050."',
       'The handwriting matches the entry on the reception sign-in sheet.',
     ],
     x: -6.75, y: 1.4, z: -9.4, width: 0.06, height: 0.5, depth: 0.38,

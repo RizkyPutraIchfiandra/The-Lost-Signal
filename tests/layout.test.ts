@@ -147,6 +147,22 @@ describe('chapter 1 layout', () => {
     expect(zoneAt(puzzles[0]?.x ?? 0, puzzles[0]?.z ?? 0)).toBe('corridor');
   });
 
+  it('attaches the tuning puzzle to the receiver, in the control room', () => {
+    const puzzles = INTERACTABLES.filter((item) => item.puzzle === 'frequency-tuning');
+    expect(puzzles.map((item) => item.id)).toEqual(['control-receiver']);
+    expect(zoneAt(puzzles[0]?.x ?? 0, puzzles[0]?.z ?? 0)).toBe('control');
+  });
+
+  it('puts the carrier figure in a readable control room clue', () => {
+    const clue = INTERACTABLES.find((item) =>
+      item.details.some((line) => line.includes('44.700')),
+    );
+    expect(clue).toBeDefined();
+    expect(zoneAt(clue?.x ?? 0, clue?.z ?? 0)).toBe('control');
+    // The answer cannot live only inside the puzzle panel.
+    expect(clue?.puzzle).toBeUndefined();
+  });
+
   it('reports zones by depth, with the spawn in reception', () => {
     expect(zoneAt(SPAWN.x, SPAWN.z)).toBe('reception');
     expect(zoneAt(-2, 0)).toBe('corridor');

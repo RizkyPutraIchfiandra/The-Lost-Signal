@@ -18,6 +18,7 @@ import {
   type Interactable,
 } from '../interaction/targeting';
 import { createFusePuzzle, FUSE_PUZZLE_ID } from '../puzzles/fuse';
+import { createTuningPuzzle, TUNING_PUZZLE_ID } from '../puzzles/tuning';
 import { applyLookDelta, stepPosition } from '../player/movement';
 import { resolveMovement } from '../player/collision';
 import {
@@ -31,6 +32,7 @@ import { applyCamera, createCamera } from '../rendering/camera';
 import { createRenderer } from '../rendering/renderer';
 import { createWorld } from '../rendering/world';
 import { hideFusePanel, showFusePanel } from '../ui/fusePanel';
+import { hideTuningPanel, showTuningPanel } from '../ui/tuningPanel';
 import { hidePanel, showPanel } from '../ui/panels';
 import { hidePrompt, showPrompt } from '../ui/prompt';
 import { hideOverlay, showOverlay } from '../ui/status';
@@ -87,6 +89,7 @@ export function boot(root: HTMLElement): GameHandle {
   const camera = createCamera();
   const ambience = createAmbience();
   const fusePuzzle = createFusePuzzle();
+  const tuningPuzzle = createTuningPuzzle();
 
   let focus: FocusState = { mode: 'paused' };
   let position: Vec2 = { x: world.spawn.x, z: world.spawn.z };
@@ -95,6 +98,7 @@ export function boot(root: HTMLElement): GameHandle {
   let lastAction = 'none';
   let target: InteractableSpec | null = null;
   let powerOn = false;
+  let evidenceCount = 0;
   let firstFrame = true;
 
   fusePuzzle.subscribe((event) => {
@@ -103,6 +107,14 @@ export function boot(root: HTMLElement): GameHandle {
     powerOn = true;
     world.setPowered(true);
     lastAction = `power:${event.puzzleId}`;
+  });
+
+  tuningPuzzle.subscribe((event) => {
+    if (event.puzzleId !== TUNING_PUZZLE_ID) return;
+    // The journal arrives in M6; for now the unlock is counted and shown in the
+    // receiver panel, which is where the transcript is readable.
+    evidenceCount += 1;
+    lastAction = `evidence:${event.puzzleId}`;
   });
 
   const debug: DebugOverlay | null = new URLSearchParams(window.location.search).has('debug')
@@ -146,22 +158,39 @@ export function boot(root: HTMLElement): GameHandle {
     lastAction = 'closed';
   }
 
-  function openPuzzle(): void {
+  /** Both puzzles share one focus mode, so one guard serves both. */
+  function enterPuzzle(): boolean {
     const next = reduceFocus(focus, 'openPuzzle');
-    if (next.mode === focus.mode) return;
+    if (next.mode === focus.mode) return false;
     focus = next;
     input.exitLock();
     ambience.setActive(false);
     setTarget(null);
+    return true;
+  }
+
+  function openFusePuzzle(): void {
+    if (!enterPuzzle()) return;
     showFusePanel({ puzzle: fusePuzzle, onClose: closePuzzle });
     lastAction = `puzzle:${FUSE_PUZZLE_ID}`;
+  }
+
+  function openTuningPuzzle(): void {
+    if (!enterPuzzle()) return;
+    showTuningPanel({ puzzle: tuningPuzzle, onClose: closePuzzle });
+    lastAction = `puzzle:${TUNING_PUZZLE_ID}`;
+  }
+
+  function hidePuzzlePanels(): void {
+    hideFusePanel();
+    hideTuningPanel();
   }
 
   function closePuzzle(): void {
     const next = reduceFocus(focus, 'closePuzzle');
     if (next.mode === focus.mode) return;
     focus = next;
-    hideFusePanel();
+    hidePuzzlePanels();
     input.requestLock();
     ambience.setActive(true);
     lastAction = 'closed';
@@ -192,8 +221,8 @@ export function boot(root: HTMLElement): GameHandle {
     input.exitLock();
     ambience.setActive(false);
     setTarget(null);
-    // The puzzle session keeps its wiring; only its panel is put away.
-    hideFusePanel();
+    // A puzzle session keeps its state; only its panel is put away.
+    hidePuzzlePanels();
     openPause();
   }
 
@@ -235,7 +264,11 @@ export function boot(root: HTMLElement): GameHandle {
         return;
       }
       if (target.puzzle === FUSE_PUZZLE_ID) {
-        openPuzzle();
+        openFusePuzzle();
+        return;
+      }
+      if (target.puzzle === TUNING_PUZZLE_ID) {
+        openTuningPuzzle();
         return;
       }
       inspect(target);
@@ -274,7 +307,7 @@ export function boot(root: HTMLElement): GameHandle {
     event.preventDefault();
     loop.stop();
     hidePanel();
-    hideFusePanel();
+    hidePuzzlePanels();
     hidePrompt();
     // Input must stop too, or Tab could reopen a panel over this error.
     input.dispose();
@@ -302,7 +335,7 @@ export function boot(root: HTMLElement): GameHandle {
   if (debug !== null) {
     debug.setState(
       () =>
-        `mode=${focus.mode} | zone=${zoneAt(position.x, position.z)} | x=${position.x.toFixed(2)} z=${position.z.toFixed(2)} | target=${target?.id ?? 'none'} | power=${powerOn ? 'on' : 'off'} | last=${lastAction}`,
+        `mode=${focus.mode} | zone=${zoneAt(position.x, position.z)} | x=${position.x.toFixed(2)} z=${position.z.toFixed(2)} | target=${target?.id ?? 'none'} | power=${powerOn ? 'on' : 'off'} | evidence=${evidenceCount} | last=${lastAction}`,
     );
   }
 
@@ -360,7 +393,7 @@ export function boot(root: HTMLElement): GameHandle {
       renderer.forceContextLoss();
       canvas.remove();
       hidePanel();
-      hideFusePanel();
+      hidePuzzlePanels();
       hideOverlay();
     },
   };
