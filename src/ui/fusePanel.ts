@@ -99,6 +99,8 @@ export function showFusePanel(options: FusePanelOptions): void {
   energize.addEventListener('click', () => {
     puzzle.energize();
     render();
+    // The energize button is now hidden, so focus must not stay on it.
+    if (puzzle.state().solved) leave.focus();
   });
 
   const reset = document.createElement('button');

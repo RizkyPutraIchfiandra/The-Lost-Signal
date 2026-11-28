@@ -19,7 +19,7 @@ export const FUSE_CIRCUITS: readonly CircuitSpec[] = [
 ];
 
 export const FUSE_CLUE =
-  'Card taped inside the door: "Size each fuse to its circuit — the smallest rating that still covers the draw. The empty array slot stays empty."';
+  'Card taped inside the door: "Size each fuse to its circuit — the smallest rating that still covers the draw. Undersized blows the circuit; oversized protects nothing."';
 
 export type Wiring = Readonly<Record<CircuitId, FuseRating>>;
 
