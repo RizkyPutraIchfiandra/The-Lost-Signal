@@ -1,7 +1,11 @@
 import * as THREE from 'three';
 import { detectWebGL2 } from './capabilities';
 import { createAmbience } from '../audio/ambience';
-import { INTERACTABLES, zoneAt } from '../content/chapter1/rooms';
+import {
+  INTERACTABLES,
+  zoneAt,
+  type InteractableSpec,
+} from '../content/chapter1/rooms';
 import { createDebugOverlay, type DebugOverlay } from '../core/debug';
 import { startLoop } from '../core/loop';
 import type { Vec2 } from '../core/geometry';
@@ -13,6 +17,7 @@ import {
   resolveTarget,
   type Interactable,
 } from '../interaction/targeting';
+import { createFusePuzzle, FUSE_PUZZLE_ID } from '../puzzles/fuse';
 import { applyLookDelta, stepPosition } from '../player/movement';
 import { resolveMovement } from '../player/collision';
 import {
@@ -25,6 +30,7 @@ import {
 import { applyCamera, createCamera } from '../rendering/camera';
 import { createRenderer } from '../rendering/renderer';
 import { createWorld } from '../rendering/world';
+import { hideFusePanel, showFusePanel } from '../ui/fusePanel';
 import { hidePanel, showPanel } from '../ui/panels';
 import { hidePrompt, showPrompt } from '../ui/prompt';
 import { hideOverlay, showOverlay } from '../ui/status';
@@ -80,20 +86,30 @@ export function boot(root: HTMLElement): GameHandle {
   const world = createWorld();
   const camera = createCamera();
   const ambience = createAmbience();
+  const fusePuzzle = createFusePuzzle();
 
   let focus: FocusState = { mode: 'paused' };
   let position: Vec2 = { x: world.spawn.x, z: world.spawn.z };
   let yaw = world.spawn.yaw;
   let pitch = 0;
   let lastAction = 'none';
-  let target: Interactable | null = null;
+  let target: InteractableSpec | null = null;
+  let powerOn = false;
   let firstFrame = true;
+
+  fusePuzzle.subscribe((event) => {
+    if (event.puzzleId !== FUSE_PUZZLE_ID) return;
+    // The puzzle only announces completion; world state changes live here.
+    powerOn = true;
+    world.setPowered(true);
+    lastAction = `power:${event.puzzleId}`;
+  });
 
   const debug: DebugOverlay | null = new URLSearchParams(window.location.search).has('debug')
     ? createDebugOverlay(root)
     : null;
 
-  function setTarget(next: Interactable | null): void {
+  function setTarget(next: InteractableSpec | null): void {
     if (next === target) return;
     target = next;
     const prompt = promptFor(target);
@@ -129,6 +145,27 @@ export function boot(root: HTMLElement): GameHandle {
     lastAction = 'closed';
   }
 
+  function openPuzzle(): void {
+    const next = reduceFocus(focus, 'openPuzzle');
+    if (next.mode === focus.mode) return;
+    focus = next;
+    input.exitLock();
+    ambience.setActive(false);
+    setTarget(null);
+    showFusePanel({ puzzle: fusePuzzle, onClose: closePuzzle });
+    lastAction = `puzzle:${FUSE_PUZZLE_ID}`;
+  }
+
+  function closePuzzle(): void {
+    const next = reduceFocus(focus, 'closePuzzle');
+    if (next.mode === focus.mode) return;
+    focus = next;
+    hideFusePanel();
+    input.requestLock();
+    ambience.setActive(true);
+    lastAction = 'closed';
+  }
+
   function requestResume(): void {
     const next = reduceFocus(focus, 'resume');
     if (next.mode === focus.mode) return;
@@ -154,6 +191,8 @@ export function boot(root: HTMLElement): GameHandle {
     input.exitLock();
     ambience.setActive(false);
     setTarget(null);
+    // The puzzle session keeps its wiring; only its panel is put away.
+    hideFusePanel();
     openPause();
   }
 
@@ -194,6 +233,10 @@ export function boot(root: HTMLElement): GameHandle {
         lastAction = 'interact-miss';
         return;
       }
+      if (target.puzzle === FUSE_PUZZLE_ID) {
+        openPuzzle();
+        return;
+      }
       inspect(target);
     },
     onLockChange: (locked) => {
@@ -230,6 +273,7 @@ export function boot(root: HTMLElement): GameHandle {
     event.preventDefault();
     loop.stop();
     hidePanel();
+    hideFusePanel();
     hidePrompt();
     // Input must stop too, or Tab could reopen a panel over this error.
     input.dispose();
@@ -257,7 +301,7 @@ export function boot(root: HTMLElement): GameHandle {
   if (debug !== null) {
     debug.setState(
       () =>
-        `mode=${focus.mode} | zone=${zoneAt(position.x, position.z)} | x=${position.x.toFixed(2)} z=${position.z.toFixed(2)} | target=${target?.id ?? 'none'} | last=${lastAction}`,
+        `mode=${focus.mode} | zone=${zoneAt(position.x, position.z)} | x=${position.x.toFixed(2)} z=${position.z.toFixed(2)} | target=${target?.id ?? 'none'} | power=${powerOn ? 'on' : 'off'} | last=${lastAction}`,
     );
   }
 
@@ -315,6 +359,7 @@ export function boot(root: HTMLElement): GameHandle {
       renderer.forceContextLoss();
       canvas.remove();
       hidePanel();
+      hideFusePanel();
       hideOverlay();
     },
   };

@@ -1,5 +1,6 @@
 import { aabbFromCenter, type Aabb } from '../../core/geometry';
 import type { Interactable } from '../../interaction/targeting';
+import type { FusePuzzleId } from '../../puzzles/fuse';
 
 export type ZoneId = 'reception' | 'corridor' | 'control';
 
@@ -21,6 +22,8 @@ export interface BoxSpec {
 }
 
 export interface InteractableSpec extends Interactable {
+  /** Present when using the object opens a puzzle instead of plain text. */
+  readonly puzzle?: FusePuzzleId;
   readonly x: number;
   readonly y: number;
   readonly z: number;
@@ -36,6 +39,8 @@ export interface LightSpec {
   readonly intensity: number;
   readonly distance: number;
   readonly color: number;
+  /** Runs on facility power, so it stays dim until the fuse puzzle is solved. */
+  readonly powered?: boolean;
 }
 
 const WALL = 0x1f2833;
@@ -113,8 +118,8 @@ export function collidersFor(boxes: readonly BoxSpec[] = ROOM_BOXES): Aabb[] {
 export const ROOM_LIGHTS: readonly LightSpec[] = [
   { x: -1.5, y: 2.85, z: 6.5, intensity: 34, distance: 18, color: 0xd6e6f2 },
   { x: 1, y: 1.45, z: 6.2, intensity: 3.2, distance: 4.5, color: 0xffcf9e },
-  { x: -2, y: 2.8, z: 0.5, intensity: 9, distance: 8, color: 0xbcd4e4 },
-  { x: -2, y: 2.8, z: -4.2, intensity: 9, distance: 8, color: 0xbcd4e4 },
+  { x: -2, y: 2.8, z: 0.5, intensity: 9, distance: 8, color: 0xbcd4e4, powered: true },
+  { x: -2, y: 2.8, z: -4.2, intensity: 9, distance: 8, color: 0xbcd4e4, powered: true },
   { x: -2.5, y: 2.85, z: -9, intensity: 34, distance: 18, color: 0xc2d8e8 },
   { x: -5.4, y: 1.5, z: -8, intensity: 5, distance: 5, color: 0x6fe0c0 },
 ];
@@ -146,6 +151,7 @@ export const INTERACTABLES: readonly InteractableSpec[] = [
   {
     id: 'corridor-fuse-panel',
     label: 'Fuse panel',
+    puzzle: 'fuse-routing',
     details: [
       'Three of the six breakers are tripped. The fourth slot is empty.',
       'A hand-written label under the empty slot reads: DO NOT RESTORE THE ARRAY.',

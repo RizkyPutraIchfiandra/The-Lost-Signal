@@ -5,6 +5,7 @@ const playing: FocusState = { mode: 'playing' };
 const paused: FocusState = { mode: 'paused' };
 const journal: FocusState = { mode: 'journal' };
 const inspecting: FocusState = { mode: 'inspect' };
+const puzzle: FocusState = { mode: 'puzzle' };
 
 describe('reduceFocus', () => {
   it('pauses from playing', () => {
@@ -59,6 +60,20 @@ describe('reduceFocus', () => {
     expect(reduceFocus(inspecting, 'resume')).toBe(inspecting);
   });
 
+  it('opens a puzzle only from playing and returns there when closed', () => {
+    expect(reduceFocus(playing, 'openPuzzle')).toEqual({ mode: 'puzzle' });
+    expect(reduceFocus(puzzle, 'closePuzzle')).toEqual({ mode: 'playing' });
+    expect(reduceFocus(inspecting, 'openPuzzle')).toBe(inspecting);
+    expect(reduceFocus(playing, 'closePuzzle')).toBe(playing);
+  });
+
+  it('keeps a puzzle modal and lets Esc pause out of it', () => {
+    expect(reduceFocus(puzzle, 'toggleJournal')).toBe(puzzle);
+    expect(reduceFocus(puzzle, 'resume')).toBe(puzzle);
+    expect(reduceFocus(puzzle, 'lockLost')).toBe(puzzle);
+    expect(reduceFocus(puzzle, 'pause')).toEqual({ mode: 'paused' });
+  });
+
   it('pauses out of inspection, because Esc always opens pause', () => {
     expect(reduceFocus(inspecting, 'pause')).toEqual({ mode: 'paused' });
   });
@@ -74,5 +89,6 @@ describe('holdsPointerLock', () => {
     expect(holdsPointerLock('paused')).toBe(false);
     expect(holdsPointerLock('journal')).toBe(false);
     expect(holdsPointerLock('inspect')).toBe(false);
+    expect(holdsPointerLock('puzzle')).toBe(false);
   });
 });

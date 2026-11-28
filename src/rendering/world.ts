@@ -18,6 +18,8 @@ export interface World {
   readonly spawn: { readonly x: number; readonly z: number; readonly yaw: number };
   /** Nearest-first hits along the camera's centre ray, as plain data. */
   raycast(camera: THREE.Camera): readonly RayPick[];
+  /** Facility power. Powered fixtures are dim until the fuse puzzle is done. */
+  setPowered(powered: boolean): void;
   dispose(): void;
 }
 
@@ -88,10 +90,12 @@ export function createWorld(): World {
   }
 
   scene.add(new THREE.HemisphereLight(0x9fc3d8, 0x070a0e, 0.8));
+  const poweredLights: { light: THREE.PointLight; full: number }[] = [];
   for (const spec of ROOM_LIGHTS) {
     const light = new THREE.PointLight(spec.color, spec.intensity, spec.distance, 2);
     light.position.set(spec.x, spec.y, spec.z);
     scene.add(light);
+    if (spec.powered === true) poweredLights.push({ light, full: spec.intensity });
   }
 
   // Static scene; world matrices are needed even before the first render
@@ -101,10 +105,19 @@ export function createWorld(): World {
   const raycaster = new THREE.Raycaster();
   const screenCentre = new THREE.Vector2(0, 0);
 
+  function setPowered(powered: boolean): void {
+    for (const { light, full } of poweredLights) {
+      // A residual glow keeps the corridor walkable before the repair.
+      light.intensity = powered ? full : full * 0.05;
+    }
+  }
+  setPowered(false);
+
   return {
     scene,
     colliders: collidersFor(ROOM_BOXES),
     spawn: { x: SPAWN.x, z: SPAWN.z, yaw: SPAWN.yaw },
+    setPowered,
     raycast(camera): readonly RayPick[] {
       // The renderer updates this only after our targeting pass, so without
       // this the ray would trail the camera by one frame.

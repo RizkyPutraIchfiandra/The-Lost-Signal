@@ -141,6 +141,12 @@ describe('chapter 1 layout', () => {
     }
   });
 
+  it('attaches the fuse puzzle to exactly one panel, in the corridor', () => {
+    const puzzles = INTERACTABLES.filter((item) => item.puzzle === 'fuse-routing');
+    expect(puzzles.map((item) => item.id)).toEqual(['corridor-fuse-panel']);
+    expect(zoneAt(puzzles[0]?.x ?? 0, puzzles[0]?.z ?? 0)).toBe('corridor');
+  });
+
   it('reports zones by depth, with the spawn in reception', () => {
     expect(zoneAt(SPAWN.x, SPAWN.z)).toBe('reception');
     expect(zoneAt(-2, 0)).toBe('corridor');

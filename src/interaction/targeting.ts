@@ -17,11 +17,11 @@ export const INTERACT_RANGE = 2.2;
  * Only the nearest hit counts. A wall between the camera and a clue blocks the
  * prompt, so the player is never invited to inspect something they cannot see.
  */
-export function resolveTarget(
+export function resolveTarget<T extends Interactable>(
   picks: readonly RayPick[],
   range: number,
-  catalog: readonly Interactable[],
-): Interactable | null {
+  catalog: readonly T[],
+): T | null {
   const nearest = picks[0];
   if (nearest === undefined) return null;
   if (nearest.interactableId === null) return null;
