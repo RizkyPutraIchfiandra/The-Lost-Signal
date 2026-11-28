@@ -1,3 +1,5 @@
+import { trapFocus } from './focusTrap';
+
 const PANEL_ID = 'ui-panel';
 
 export interface PanelAction {
@@ -51,6 +53,7 @@ export function showPanel(options: PanelOptions): void {
     panel.append(button);
   }
 
+  trapFocus(panel);
   (document.getElementById('app') ?? document.body).append(panel);
   panel.querySelector('button')?.focus();
 }

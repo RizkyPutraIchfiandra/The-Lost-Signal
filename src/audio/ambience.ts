@@ -1,6 +1,8 @@
 export interface Ambience {
   /** Must be called from a user gesture; browsers block audio otherwise. */
   setActive(active: boolean): void;
+  /** 0 mutes the room tone without tearing down the graph. */
+  setVolume(volume: number): void;
   dispose(): void;
 }
 
@@ -15,6 +17,8 @@ export function createAmbience(): Ambience {
   let master: GainNode | null = null;
   const oscillators: OscillatorNode[] = [];
   let disposed = false;
+  let active = false;
+  let volume = 1;
 
   function ensure(): AudioContext | null {
     if (disposed) return null;
@@ -66,16 +70,28 @@ export function createAmbience(): Ambience {
   }
 
   return {
-    setActive(active: boolean): void {
+    setActive(next: boolean): void {
       // Muting before the first gesture must not construct an AudioContext.
-      if (!active && context === null) return;
+      if (!next && context === null) {
+        active = false;
+        return;
+      }
       const ctx = ensure();
       if (ctx === null || master === null) return;
+      active = next;
       void ctx.resume().catch(() => undefined);
 
       const now = ctx.currentTime;
       master.gain.cancelScheduledValues(now);
-      master.gain.setTargetAtTime(active ? ACTIVE_GAIN : 0, now, 0.5);
+      master.gain.setTargetAtTime(active ? ACTIVE_GAIN * volume : 0, now, 0.5);
+    },
+
+    setVolume(next: number): void {
+      volume = Math.min(Math.max(next, 0), 1);
+      if (!active || context === null || master === null) return;
+      const now = context.currentTime;
+      master.gain.cancelScheduledValues(now);
+      master.gain.setTargetAtTime(ACTIVE_GAIN * volume, now, 0.1);
     },
 
     dispose(): void {

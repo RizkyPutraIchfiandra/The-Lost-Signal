@@ -9,6 +9,8 @@
 - [ ] WASD movement is consistent across frame rates.
 - [ ] Mouse look works after pointer-lock gesture.
 - [ ] Escape pauses and unlocks pointer.
+- [ ] Settings adjust and persist master volume.
+- [ ] Dialogs keep keyboard focus inside.
 - [ ] Collision prevents leaving intended space.
 
 ## Interaction

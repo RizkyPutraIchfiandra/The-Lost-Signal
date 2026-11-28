@@ -7,6 +7,8 @@ line from memory.
 ## Start
 
 - [ ] Menu appears over the 3D scene; Begin starts the game and captures the mouse.
+- [ ] After a save exists, the menu shows Continue and New Game instead of Begin.
+- [ ] Continue restores the last session; New Game clears chapter progress and reloads.
 - [ ] Console has no errors after Begin.
 - [ ] Subtle low hum is audible after Begin and stays quiet enough to talk over.
 
@@ -50,7 +52,11 @@ line from memory.
 
 - [ ] WASD and mouse look work; pitch stops before straight up/down.
 - [ ] Esc opens PAUSED, releases the mouse, and Resume restores control.
-- [ ] Tab opens JOURNAL and releases the mouse; Tab or Return closes it.
+- [ ] Settings opens from PAUSED, changes the master volume, and Back returns to PAUSED.
+- [ ] Volume survives a reload; log playback and room tone both follow it.
+- [ ] Esc inside Settings returns to PAUSED, not to play.
+- [ ] Tab moves focus inside a dialog and never reaches the game behind it.
+- [ ] Tab opens JOURNAL and releases the mouse; Tab cycles focus inside, CLOSE returns to play.
 - [ ] Pausing lowers the ambience instead of cutting it with a click.
 - [ ] Resize the window and return: image keeps its aspect, no stretching.
 

@@ -15,6 +15,7 @@ import {
 } from '../content/chapter1/narrative';
 import { chapterReady, objectiveStatuses, type ChapterProgress } from '../narrative/objectives';
 import { createVoice } from '../audio/voice';
+import { DEFAULT_SETTINGS, loadSettings, saveSettings } from '../settings/settings';
 import { createDebugOverlay, type DebugOverlay } from '../core/debug';
 import { startLoop } from '../core/loop';
 import type { Vec2 } from '../core/geometry';
@@ -38,6 +39,7 @@ import {
 } from '../persistence/evidenceSave';
 import {
   EMPTY_PROGRESS,
+  clearChapterSaves,
   loadProgressSave,
   saveProgressSave,
 } from '../persistence/progressSave';
@@ -56,6 +58,7 @@ import { hideFusePanel, showFusePanel } from '../ui/fusePanel';
 import { hideJournalPanel, showJournalPanel } from '../ui/journalPanel';
 import { hideTuningPanel, showTuningPanel } from '../ui/tuningPanel';
 import { hidePanel, showPanel } from '../ui/panels';
+import { hideSettingsPanel, showSettingsPanel } from '../ui/settingsPanel';
 import { hidePrompt, showPrompt } from '../ui/prompt';
 import { hideOverlay, showOverlay } from '../ui/status';
 
@@ -114,6 +117,9 @@ export function boot(root: HTMLElement): GameHandle {
   const camera = createCamera();
   const ambience = createAmbience();
   const voice = createVoice();
+  let settings = loadSettings(storage) ?? DEFAULT_SETTINGS;
+  ambience.setVolume(settings.volume);
+  voice.setVolume(settings.volume);
   const fusePuzzle = createFusePuzzle(savedProgress.power);
   const tuningPuzzle = createTuningPuzzle(savedProgress.receiver);
   const archivePuzzle = createArchivePuzzle(savedProgress.archive);
@@ -342,14 +348,39 @@ export function boot(root: HTMLElement): GameHandle {
     maybePresentReveal();
   }
 
+  function newGame(): void {
+    // The runtime owns live puzzle state, so a fresh chapter starts from a reload.
+    clearChapterSaves(storage);
+    window.location.reload();
+  }
+
   function requestResume(): void {
     const next = reduceFocus(focus, 'resume');
     if (next.mode === focus.mode) return;
     focus = next;
+    hideSettingsPanel();
     hidePanel();
     input.requestLock();
     ambience.setActive(true);
     maybePresentReveal();
+  }
+
+  function openSettings(): void {
+    hidePanel();
+    showSettingsPanel({
+      settings,
+      onChange: (next) => {
+        settings = next;
+        ambience.setVolume(settings.volume);
+        voice.setVolume(settings.volume);
+        saveSettings(storage, settings);
+      },
+      onClose: () => {
+        hideSettingsPanel();
+        openPause();
+      },
+    });
+    lastAction = 'settings';
   }
 
   function openPause(note?: string): void {
@@ -357,11 +388,21 @@ export function boot(root: HTMLElement): GameHandle {
       title: 'PAUSED',
       body: CONTROLS,
       ...(note === undefined ? {} : { hint: note }),
-      actions: [{ label: 'Resume', onSelect: requestResume }],
+      actions: [
+        { label: 'Resume', onSelect: requestResume },
+        { label: 'Settings', onSelect: openSettings },
+      ],
     });
   }
 
   function pause(): void {
+    // Esc inside settings steps back to the pause menu instead of doing nothing.
+    if (focus.mode === 'paused' && document.getElementById('ui-settings') !== null) {
+      hideSettingsPanel();
+      openPause();
+      return;
+    }
+
     const next = reduceFocus(focus, 'pause');
     if (next.mode === focus.mode) return;
     focus = next;
@@ -372,6 +413,7 @@ export function boot(root: HTMLElement): GameHandle {
     // A puzzle session keeps its state; only its panel is put away.
     hidePuzzlePanels();
     hideJournalPanel();
+    hideSettingsPanel();
     openPause();
   }
 
@@ -526,6 +568,8 @@ export function boot(root: HTMLElement): GameHandle {
   // Attached after the loop exists so the handler can never observe a TDZ.
   canvas.addEventListener('webglcontextlost', onContextLost);
 
+  const hasSave = loadEvidenceSave(storage) !== null || loadProgressSave(storage) !== null;
+
   showPanel({
     title: 'THE LOST SIGNAL',
     body: [
@@ -536,8 +580,15 @@ export function boot(root: HTMLElement): GameHandle {
       '',
       ...CONTROLS,
     ],
-    hint: 'Click Begin to capture mouse look. Esc pauses at any time.',
-    actions: [{ label: 'Begin', onSelect: requestResume }],
+    hint: hasSave
+      ? 'Continue restores the last session. New Game clears saved progress.'
+      : 'Click Begin to capture mouse look. Esc pauses at any time.',
+    actions: hasSave
+      ? [
+          { label: 'Continue', onSelect: requestResume },
+          { label: 'New Game', onSelect: newGame },
+        ]
+      : [{ label: 'Begin', onSelect: requestResume }],
   });
 
   return {
@@ -560,6 +611,7 @@ export function boot(root: HTMLElement): GameHandle {
       hidePanel();
       hidePuzzlePanels();
       hideJournalPanel();
+      hideSettingsPanel();
       hideOverlay();
     },
   };

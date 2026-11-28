@@ -40,6 +40,8 @@ export function createInput(canvas: HTMLElement, handlers: InputHandlers): Input
   const onKeyDown = (event: KeyboardEvent): void => {
     const target = event.target;
     const interactive = target instanceof HTMLElement && target.closest('button, a, input, select, textarea') !== null;
+    // Range and text fields need their own arrow-key handling.
+    const typing = target instanceof HTMLElement && target.closest('input, select, textarea') !== null;
 
     if (event.code === 'Tab') {
       // Inside a dialog, Tab must move focus, not toggle the journal.
@@ -57,6 +59,7 @@ export function createInput(canvas: HTMLElement, handlers: InputHandlers): Input
       return;
     }
     if (!MOVE_CODES.has(event.code)) return;
+    if (typing) return;
     pressed.add(event.code);
     if (event.code.startsWith('Arrow')) event.preventDefault();
   };

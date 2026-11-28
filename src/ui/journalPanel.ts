@@ -8,6 +8,7 @@ import {
 } from '../content/chapter1/evidence';
 import type { EvidenceStore } from '../evidence/store';
 import type { ObjectiveStatus } from '../narrative/objectives';
+import { trapFocus } from './focusTrap';
 
 const PANEL_ID = 'ui-journal';
 
@@ -114,6 +115,7 @@ export function showJournalPanel(options: JournalPanelOptions): void {
   board.append(boardLabel, slots, boardActions);
   body.append(list, detail);
   panel.append(title, count, body, board, feedback, inferences, objectiveList, close);
+  trapFocus(panel);
   (document.getElementById('app') ?? document.body).append(panel);
 
   let pinnedA: EvidenceId | null = null;

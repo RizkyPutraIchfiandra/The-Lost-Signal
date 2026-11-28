@@ -38,27 +38,27 @@ and a callsign reveal gated on all four documented objectives.
 
 Working: WASD movement, mouse look under pointer lock, collision, Esc pause, Tab journal, E
 interact, fuse routing, receiver tuning, archive matching, evidence collection and linking,
-versioned evidence and chapter-progress saves, procedural room tone, recorded log playback,
-window resize, WebGL2 and context-loss fallbacks.
+versioned evidence and chapter-progress saves, Continue/New Game on the opening screen, master
+volume in the pause menu, procedural room tone, recorded log playback, window resize, WebGL2 and
+context-loss fallbacks.
 
 Recorded voice: `public/audio/*.mp3` is generated from `src/content/chapter1/narrative.ts` by
 `npm run voice` (Windows speech synthesis plus ffmpeg; regeneration needs Node 23.6+ because the
 script imports TypeScript directly). Nothing is downloaded. The transcripts in the panels carry
 the same information if audio is blocked or muted.
 
-Not built yet: Chapters 2–4, settings, credits beyond the Chapter 1 end card, and any ending
-branch. Chapter 1 ends with the reveal and the end card.
+Not built yet: Chapters 2–4, credits beyond the Chapter 1 end card, and any ending branch.
+Chapter 1 ends with the reveal and the end card.
 
-Controls: `WASD` move, mouse look, `E` interact or listen, `Tab` journal, `Esc` pause.
-Add `?debug=1` for frame percentiles, draw calls, triangles, mode, zone, position, power,
-evidence count and flags.
+Controls: `WASD` move, mouse look, `E` interact or listen, `Tab` journal, `Esc` pause or back
+out of settings. Add `?debug=1` for frame percentiles, draw calls, triangles, mode, zone,
+position, power, evidence count and flags.
 
 Manual check: `docs/quality/PLAYTEST_CHECKLIST.md`.
 
-Known limitation: if the browser refuses pointer lock, the game stays in playing mode with
-keyboard movement but no mouse look, and there is no user-facing message for that case yet.
-Saves are per browser profile; there is no save-slot UI or reset button, so clearing site data is
-the only way to start Chapter 1 over.
+Known limitation: if the browser refuses pointer lock, the game returns to PAUSED with a note;
+click Resume again. Saves are per browser profile. New Game on the opening screen clears chapter
+progress but keeps the volume preference, and clearing site data removes everything.
 
 ## Project quality strategy
 This pack is designed to improve output quality across models by requiring:

@@ -1,6 +1,8 @@
 export interface VoicePlayback {
   /** Plays the recorded lines in order; a missing file is skipped. */
   play(base: string, lineCount: number): void;
+  /** Applies to the current line and every line that follows. */
+  setVolume(volume: number): void;
   stop(): void;
   dispose(): void;
 }
@@ -20,6 +22,7 @@ export function createVoice(): VoicePlayback {
   // that stale queue from starting over the top of a newer log.
   let generation = 0;
   let disposed = false;
+  let volume = 1;
 
   function stop(): void {
     generation += 1;
@@ -45,6 +48,7 @@ export function createVoice(): VoicePlayback {
 
         const audio = new Audio(files[index]);
         index += 1;
+        audio.volume = volume;
         current = audio;
         audio.addEventListener('ended', next);
         // A blocked or missing file must not silence the rest of the log.
@@ -53,6 +57,11 @@ export function createVoice(): VoicePlayback {
       };
 
       next();
+    },
+
+    setVolume(next: number): void {
+      volume = Math.min(Math.max(next, 0), 1);
+      if (current !== null) current.volume = volume;
     },
 
     stop,

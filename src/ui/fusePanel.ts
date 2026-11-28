@@ -7,6 +7,7 @@ import {
   type FuseCheck,
   type FusePuzzle,
 } from '../puzzles/fuse';
+import { trapFocus } from './focusTrap';
 
 const PANEL_ID = 'ui-puzzle';
 
@@ -161,6 +162,7 @@ export function showFusePanel(options: FusePanelOptions): void {
   }
 
   render();
+  trapFocus(panel);
   (document.getElementById('app') ?? document.body).append(panel);
 
   if (puzzle.state().solved) leave.focus();

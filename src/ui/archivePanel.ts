@@ -10,6 +10,7 @@ import {
   type ArchiveAttempt,
   type ArchivePuzzle,
 } from '../puzzles/archive';
+import { trapFocus } from './focusTrap';
 
 /** Shares the puzzle panel slot with the other puzzles; only one is open. */
 const PANEL_ID = 'ui-puzzle';
@@ -187,6 +188,7 @@ export function showArchivePanel(options: ArchivePanelOptions): void {
   }
 
   render();
+  trapFocus(panel);
   (document.getElementById('app') ?? document.body).append(panel);
 
   if (puzzle.state().solved) leave.focus();

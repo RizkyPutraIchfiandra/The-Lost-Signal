@@ -1,5 +1,5 @@
 /** Chapter progress that cannot be derived from the evidence save. */
-import type { StorageLike } from './evidenceSave';
+import { EVIDENCE_SAVE_KEY, type StorageLike } from './evidenceSave';
 
 export const PROGRESS_SAVE_KEY = 'the-lost-signal:chapter1-progress';
 export const PROGRESS_SAVE_VERSION = 1;
@@ -65,5 +65,16 @@ export function saveProgressSave(storage: StorageLike | null, seed: ProgressSeed
     storage.setItem(PROGRESS_SAVE_KEY, serializeProgressSave(seed));
   } catch {
     // A full or blocked quota only costs the save, never the session.
+  }
+}
+
+/** New Game clears chapter data; preferences live under their own key. */
+export function clearChapterSaves(storage: StorageLike | null): void {
+  if (storage === null) return;
+  try {
+    storage.removeItem?.(EVIDENCE_SAVE_KEY);
+    storage.removeItem?.(PROGRESS_SAVE_KEY);
+  } catch {
+    // Blocked storage already means nothing was saved there.
   }
 }

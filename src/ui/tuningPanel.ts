@@ -10,6 +10,7 @@ import {
   type TuningAttempt,
   type TuningPuzzle,
 } from '../puzzles/tuning';
+import { trapFocus } from './focusTrap';
 
 /** Shares the puzzle panel slot with the fuse board; only one is open at a time. */
 const PANEL_ID = 'ui-puzzle';
@@ -170,6 +171,7 @@ export function showTuningPanel(options: TuningPanelOptions): void {
   }
 
   render();
+  trapFocus(panel);
   (document.getElementById('app') ?? document.body).append(panel);
 
   if (puzzle.state().solved) leave.focus();
