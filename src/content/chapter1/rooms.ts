@@ -1,5 +1,6 @@
 import { aabbFromCenter, type Aabb } from '../../core/geometry';
 import type { Interactable } from '../../interaction/targeting';
+import type { ArchivePuzzleId } from '../../puzzles/archive';
 import type { FusePuzzleId } from '../../puzzles/fuse';
 import type { TuningPuzzleId } from '../../puzzles/tuning';
 
@@ -24,7 +25,7 @@ export interface BoxSpec {
 
 export interface InteractableSpec extends Interactable {
   /** Present when using the object opens a puzzle instead of plain text. */
-  readonly puzzle?: FusePuzzleId | TuningPuzzleId;
+  readonly puzzle?: FusePuzzleId | TuningPuzzleId | ArchivePuzzleId;
   readonly x: number;
   readonly y: number;
   readonly z: number;
@@ -172,8 +173,9 @@ export const INTERACTABLES: readonly InteractableSpec[] = [
   {
     id: 'control-archive-terminal',
     label: 'Archive terminal',
+    puzzle: 'archive-match',
     details: [
-      'The screen waits for a six-digit code.',
+      'The archive index lists logged transmissions by header time and band.',
       'A maintenance line repeats beneath it: "Signal archive locked after 23:12."',
     ],
     x: 0.6, y: 1.3, z: -10.6, width: 1.4, height: 0.08, depth: 0.6,

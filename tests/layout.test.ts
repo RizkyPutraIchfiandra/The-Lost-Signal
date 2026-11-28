@@ -153,6 +153,13 @@ describe('chapter 1 layout', () => {
     expect(zoneAt(puzzles[0]?.x ?? 0, puzzles[0]?.z ?? 0)).toBe('control');
   });
 
+  it('attaches the archive puzzle to the terminal, in the control room', () => {
+    const puzzles = INTERACTABLES.filter((item) => item.puzzle === 'archive-match');
+    expect(puzzles.map((item) => item.id)).toEqual(['control-archive-terminal']);
+    expect(zoneAt(puzzles[0]?.x ?? 0, puzzles[0]?.z ?? 0)).toBe('control');
+    expect(puzzles[0]?.details.join(' ')).toContain('23:12');
+  });
+
   it('puts the carrier figure in a readable control room clue', () => {
     const clue = INTERACTABLES.find((item) =>
       item.details.some((line) => line.includes('44.700')),

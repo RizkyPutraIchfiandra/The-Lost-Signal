@@ -17,6 +17,7 @@ import {
   resolveTarget,
   type Interactable,
 } from '../interaction/targeting';
+import { createArchivePuzzle, ARCHIVE_PUZZLE_ID } from '../puzzles/archive';
 import { createFusePuzzle, FUSE_PUZZLE_ID } from '../puzzles/fuse';
 import { createTuningPuzzle, TUNING_PUZZLE_ID } from '../puzzles/tuning';
 import { applyLookDelta, stepPosition } from '../player/movement';
@@ -31,6 +32,7 @@ import {
 import { applyCamera, createCamera } from '../rendering/camera';
 import { createRenderer } from '../rendering/renderer';
 import { createWorld } from '../rendering/world';
+import { hideArchivePanel, showArchivePanel } from '../ui/archivePanel';
 import { hideFusePanel, showFusePanel } from '../ui/fusePanel';
 import { hideTuningPanel, showTuningPanel } from '../ui/tuningPanel';
 import { hidePanel, showPanel } from '../ui/panels';
@@ -90,6 +92,7 @@ export function boot(root: HTMLElement): GameHandle {
   const ambience = createAmbience();
   const fusePuzzle = createFusePuzzle();
   const tuningPuzzle = createTuningPuzzle();
+  const archivePuzzle = createArchivePuzzle();
 
   let focus: FocusState = { mode: 'paused' };
   let position: Vec2 = { x: world.spawn.x, z: world.spawn.z };
@@ -113,6 +116,12 @@ export function boot(root: HTMLElement): GameHandle {
     if (event.puzzleId !== TUNING_PUZZLE_ID) return;
     // The journal arrives in M6; for now the unlock is counted and shown in the
     // receiver panel, which is where the transcript is readable.
+    evidenceCount += 1;
+    lastAction = `evidence:${event.puzzleId}`;
+  });
+
+  archivePuzzle.subscribe((event) => {
+    if (event.puzzleId !== ARCHIVE_PUZZLE_ID) return;
     evidenceCount += 1;
     lastAction = `evidence:${event.puzzleId}`;
   });
@@ -181,9 +190,16 @@ export function boot(root: HTMLElement): GameHandle {
     lastAction = `puzzle:${TUNING_PUZZLE_ID}`;
   }
 
+  function openArchivePuzzle(): void {
+    if (!enterPuzzle()) return;
+    showArchivePanel({ puzzle: archivePuzzle, onClose: closePuzzle });
+    lastAction = `puzzle:${ARCHIVE_PUZZLE_ID}`;
+  }
+
   function hidePuzzlePanels(): void {
     hideFusePanel();
     hideTuningPanel();
+    hideArchivePanel();
   }
 
   function closePuzzle(): void {
@@ -269,6 +285,10 @@ export function boot(root: HTMLElement): GameHandle {
       }
       if (target.puzzle === TUNING_PUZZLE_ID) {
         openTuningPuzzle();
+        return;
+      }
+      if (target.puzzle === ARCHIVE_PUZZLE_ID) {
+        openArchivePuzzle();
         return;
       }
       inspect(target);
