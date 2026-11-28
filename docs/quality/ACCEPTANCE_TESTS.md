@@ -9,7 +9,8 @@
 - [ ] WASD movement is consistent across frame rates.
 - [ ] Mouse look works after pointer-lock gesture.
 - [ ] Escape pauses and unlocks pointer.
-- [ ] Settings adjust and persist master volume.
+- [ ] Settings adjust and persist master volume and mouse sensitivity.
+- [ ] Legacy saves that only store volume still load with default sensitivity.
 - [ ] Dialogs keep keyboard focus inside.
 - [ ] Collision prevents leaving intended space.
 
@@ -29,6 +30,7 @@
 - [ ] Valid connection unlocks inference.
 - [ ] Invalid connection gives non-spoiling feedback.
 - [ ] Essential audio clues have transcripts.
+- [ ] Opening transmission plays from the title screen with synced transcript highlighting.
 - [ ] Reveal only triggers after documented objectives.
 
 ## Persistence
@@ -40,6 +42,7 @@
 - [ ] Typecheck passes.
 - [ ] Tests pass.
 - [ ] Production build passes.
+- [ ] Audio still resolves when the build is served from a subpath.
 - [ ] No known critical console errors.
 - [ ] Assets credited and licensed.
 - [ ] Manual playthrough completed.

@@ -550,7 +550,7 @@ export function boot(root: HTMLElement): GameHandle {
   if (debug !== null) {
     debug.setState(
       () =>
-        `mode=${focus.mode} | zone=${zoneAt(position.x, position.z)} | x=${position.x.toFixed(2)} z=${position.z.toFixed(2)} | target=${target?.id ?? 'none'} | power=${powerOn ? 'on' : 'off'} | evidence=${evidenceStore.state().evidence.length} | flags=${evidenceStore.state().flags.length} | last=${lastAction}`,
+        `mode=${focus.mode} | zone=${zoneAt(position.x, position.z)} | x=${position.x.toFixed(2)} z=${position.z.toFixed(2)} | yaw=${yaw.toFixed(2)} pitch=${pitch.toFixed(2)} | target=${target?.id ?? 'none'} | power=${powerOn ? 'on' : 'off'} | evidence=${evidenceStore.state().evidence.length} | flags=${evidenceStore.state().flags.length} | last=${lastAction}`,
     );
   }
 
