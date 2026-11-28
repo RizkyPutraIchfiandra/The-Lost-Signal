@@ -96,12 +96,14 @@ export function boot(root: HTMLElement): GameHandle {
   let frame = 0;
   let last = performance.now();
   let firstFrame = true;
+  // Decorative motion only; the scene is static for users who ask for less motion.
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const renderFrame = (now: number): void => {
     frame = requestAnimationFrame(renderFrame);
     const delta = Math.min((now - last) / 1000, MAX_DELTA_SECONDS);
     last = now;
-    equipment.rotation.y += delta * 0.35;
+    if (!reduceMotion) equipment.rotation.y += delta * 0.35;
     renderer.render(scene, camera);
     if (firstFrame) {
       firstFrame = false;
@@ -130,6 +132,8 @@ export function boot(root: HTMLElement): GameHandle {
         for (const material of materials) material.dispose();
       });
       renderer.dispose();
+      // Release the GL context explicitly; HMR reloads would otherwise stack contexts.
+      renderer.forceContextLoss();
       renderer.domElement.remove();
       hideOverlay();
     },
