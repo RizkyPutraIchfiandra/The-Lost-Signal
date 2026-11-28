@@ -12,10 +12,6 @@ export interface PanelOptions {
   readonly actions?: readonly PanelAction[];
 }
 
-export function isPanelOpen(): boolean {
-  return document.getElementById(PANEL_ID) !== null;
-}
-
 export function showPanel(options: PanelOptions): void {
   hidePanel();
 

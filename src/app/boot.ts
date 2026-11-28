@@ -117,7 +117,8 @@ export function boot(root: HTMLElement): GameHandle {
       showPanel({
         title: 'JOURNAL',
         body: ['No evidence recorded yet.'],
-        hint: 'Press Tab to return.',
+        hint: 'Press Tab or Return to continue.',
+        actions: [{ label: 'Return', onSelect: toggleJournal }],
       });
       return;
     }
@@ -130,6 +131,8 @@ export function boot(root: HTMLElement): GameHandle {
     onPause: pause,
     onToggleJournal: toggleJournal,
     onInteract: () => {
+      // Intents are only meaningful while the player controls the world.
+      if (focus.mode !== 'playing') return;
       lastAction = 'interact';
     },
     onLockChange: (locked) => {
@@ -154,6 +157,8 @@ export function boot(root: HTMLElement): GameHandle {
     event.preventDefault();
     loop.stop();
     hidePanel();
+    // Input must stop too, or Tab could reopen a panel over this error.
+    input.dispose();
     showOverlay(
       'Signal lost',
       'The 3D context was lost and cannot continue.',
