@@ -31,25 +31,33 @@ binary explicitly or fix `PATH` order:
 ```
 
 ## Current status
-M3 is implemented: a compact reception, connecting corridor and control room built from one data
-file, with derived collision, placed lighting, restrained fog, amber interactable markers and a
-procedural room tone.
+Chapter 1 vertical slice is playable from the opening transmission to the end card: reception,
+connecting corridor and control room from one data file, three puzzles, evidence journal with
+connection board, story flags, audio logs with recorded voice and transcripts, objective tracker,
+and a callsign reveal gated on all four documented objectives.
 
-Working: WASD movement, mouse look under pointer lock, collision against walls and props,
-Esc pause with resume, Tab journal toggle, E interact intent (no targets yet, so it only records),
+Working: WASD movement, mouse look under pointer lock, collision, Esc pause, Tab journal, E
+interact, fuse routing, receiver tuning, archive matching, evidence collection and linking,
+versioned evidence and chapter-progress saves, procedural room tone, recorded log playback,
 window resize, WebGL2 and context-loss fallbacks.
 
-Not built yet: interaction targeting and prompts, puzzles, evidence, narrative, saves. The six
-amber markers are visual candidates only and cannot be read yet. The game cannot be completed,
-and nothing here should be described as a playable chapter.
+Recorded voice: `public/audio/*.mp3` is generated from `src/content/chapter1/narrative.ts` by
+`npm run voice` (Windows speech synthesis plus ffmpeg). Nothing is downloaded. The transcripts in
+the panels carry the same information if audio is blocked or muted.
 
-Controls: `WASD` move, mouse look, `E` interact, `Tab` journal, `Esc` pause.
-Add `?debug=1` for frame percentiles, draw calls, triangles, mode, zone and position.
+Not built yet: Chapters 2–4, settings, credits beyond the Chapter 1 end card, and any ending
+branch. Chapter 1 ends with the reveal and the end card.
+
+Controls: `WASD` move, mouse look, `E` interact or listen, `Tab` journal, `Esc` pause.
+Add `?debug=1` for frame percentiles, draw calls, triangles, mode, zone, position, power,
+evidence count and flags.
 
 Manual check: `docs/quality/PLAYTEST_CHECKLIST.md`.
 
 Known limitation: if the browser refuses pointer lock, the game stays in playing mode with
 keyboard movement but no mouse look, and there is no user-facing message for that case yet.
+Saves are per browser profile; there is no save-slot UI or reset button, so clearing site data is
+the only way to start Chapter 1 over.
 
 ## Project quality strategy
 This pack is designed to improve output quality across models by requiring:

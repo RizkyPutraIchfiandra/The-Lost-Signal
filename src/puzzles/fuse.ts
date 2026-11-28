@@ -75,6 +75,15 @@ export function initialState(): FuseState {
   };
 }
 
+/** The wiring a restored save must show; the puzzle only stores completion. */
+export function solvedWiring(): Wiring {
+  const rating = (id: CircuitId): FuseRating => {
+    const circuit = FUSE_CIRCUITS.find((entry) => entry.id === id);
+    return fuseFor(circuit?.draw ?? 0);
+  };
+  return { lights: rating('lights'), vent: rating('vent'), receiver: rating('receiver') };
+}
+
 /** Pure: same wiring always gives the same verdicts. */
 export function validateWiring(wiring: Wiring): FuseAttempt {
   const checks = FUSE_CIRCUITS.map((circuit) => {
@@ -91,8 +100,8 @@ export function validateWiring(wiring: Wiring): FuseAttempt {
  * Session wrapper. It owns nothing but wiring and completion events; the
  * renderer, UI and story decide what a solved puzzle means.
  */
-export function createFusePuzzle(): FusePuzzle {
-  let state = initialState();
+export function createFusePuzzle(solved = false): FusePuzzle {
+  let state = solved ? { wiring: solvedWiring(), solved: true } : initialState();
   let attempt: FuseAttempt | null = null;
   const listeners = new Set<(event: FusePuzzleEvent) => void>();
 

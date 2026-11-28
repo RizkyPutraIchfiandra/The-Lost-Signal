@@ -7,12 +7,14 @@ import {
   type InteractableSpec,
 } from '../content/chapter1/rooms';
 import {
+  CHAPTER_CREDITS,
   CHAPTER_REVEAL,
   INVESTIGATOR_CALLSIGN,
   OPENING_TRANSMISSION,
   audioLogById,
 } from '../content/chapter1/narrative';
 import { chapterReady, objectiveStatuses, type ChapterProgress } from '../narrative/objectives';
+import { createVoice } from '../audio/voice';
 import { createDebugOverlay, type DebugOverlay } from '../core/debug';
 import { startLoop } from '../core/loop';
 import type { Vec2 } from '../core/geometry';
@@ -34,6 +36,11 @@ import {
   loadEvidenceSave,
   saveEvidenceSave,
 } from '../persistence/evidenceSave';
+import {
+  EMPTY_PROGRESS,
+  loadProgressSave,
+  saveProgressSave,
+} from '../persistence/progressSave';
 import {
   EYE_HEIGHT,
   LOOK_SENSITIVITY,
@@ -100,14 +107,18 @@ export function boot(root: HTMLElement): GameHandle {
   canvas.tabIndex = 0;
   root.append(canvas);
 
+  const storage = browserStorage();
+  const savedProgress = loadProgressSave(storage) ?? EMPTY_PROGRESS;
+
   const world = createWorld();
   const camera = createCamera();
   const ambience = createAmbience();
-  const fusePuzzle = createFusePuzzle();
-  const tuningPuzzle = createTuningPuzzle();
-  const archivePuzzle = createArchivePuzzle();
+  const voice = createVoice();
+  const fusePuzzle = createFusePuzzle(savedProgress.power);
+  const tuningPuzzle = createTuningPuzzle(savedProgress.receiver);
+  const archivePuzzle = createArchivePuzzle(savedProgress.archive);
+  if (savedProgress.power) world.setPowered(true);
 
-  const storage = browserStorage();
   const evidenceStore = createEvidenceStore(loadEvidenceSave(storage) ?? undefined);
   evidenceStore.subscribe((state) => {
     saveEvidenceSave(storage, {
@@ -115,6 +126,10 @@ export function boot(root: HTMLElement): GameHandle {
       connections: state.connections,
     });
   });
+  // Progress and evidence save separately; a cleared evidence key must not
+  // leave a solved puzzle without its transcript.
+  if (tuningPuzzle.state().solved) evidenceStore.collect('ev-receiver-transcript');
+  if (archivePuzzle.state().solved) evidenceStore.collect('ev-archive-log');
 
   let focus: FocusState = { mode: 'paused' };
   let position: Vec2 = { x: world.spawn.x, z: world.spawn.z };
@@ -122,9 +137,19 @@ export function boot(root: HTMLElement): GameHandle {
   let pitch = 0;
   let lastAction = 'none';
   let target: InteractableSpec | null = null;
-  let powerOn = false;
-  let revealSeen = false;
+  let powerOn = savedProgress.power;
+  let chapterDone = savedProgress.chapterComplete;
+  let revealSeen = chapterDone;
   let firstFrame = true;
+
+  function persistProgress(): void {
+    saveProgressSave(storage, {
+      power: powerOn,
+      receiver: tuningPuzzle.state().solved,
+      archive: archivePuzzle.state().solved,
+      chapterComplete: chapterDone,
+    });
+  }
 
   function chapterProgress(): ChapterProgress {
     return {
@@ -141,18 +166,21 @@ export function boot(root: HTMLElement): GameHandle {
     powerOn = true;
     world.setPowered(true);
     lastAction = `power:${event.puzzleId}`;
+    persistProgress();
   });
 
   tuningPuzzle.subscribe((event) => {
     if (event.puzzleId !== TUNING_PUZZLE_ID) return;
     evidenceStore.collect('ev-receiver-transcript');
     lastAction = `evidence:${event.puzzleId}`;
+    persistProgress();
   });
 
   archivePuzzle.subscribe((event) => {
     if (event.puzzleId !== ARCHIVE_PUZZLE_ID) return;
     evidenceStore.collect('ev-archive-log');
     lastAction = `evidence:${event.puzzleId}`;
+    persistProgress();
   });
 
   const debug: DebugOverlay | null = new URLSearchParams(window.location.search).has('debug')
@@ -190,6 +218,7 @@ export function boot(root: HTMLElement): GameHandle {
       hint: 'Chapter 1 is complete. Close to return to the station.',
       actions: [{ label: 'Close', onSelect: closeReveal }],
     });
+    voice.play(CHAPTER_REVEAL.audioBase, CHAPTER_REVEAL.transcript.length);
     lastAction = 'reveal';
   }
 
@@ -198,7 +227,22 @@ export function boot(root: HTMLElement): GameHandle {
     presentReveal();
   }
 
+  /** The reveal closes into an end card; the end card closes back into play. */
   function closeReveal(): void {
+    if (focus.mode !== 'reveal') return;
+    voice.stop();
+    chapterDone = true;
+    persistProgress();
+    showPanel({
+      title: CHAPTER_CREDITS.title,
+      body: [...CHAPTER_CREDITS.lines, '', CHAPTER_CREDITS.closing],
+      hint: 'Chapter 1 ends here. Return to the station whenever you are ready.',
+      actions: [{ label: 'Return to the station', onSelect: finishChapter }],
+    });
+    lastAction = 'credits';
+  }
+
+  function finishChapter(): void {
     const next = reduceFocus(focus, 'closeReveal');
     if (next.mode === focus.mode) return;
     focus = next;
@@ -234,6 +278,7 @@ export function boot(root: HTMLElement): GameHandle {
       actions: [{ label: 'Back', onSelect: closeInspect }],
     });
     if (item.evidenceId !== undefined) evidenceStore.collect(item.evidenceId);
+    if (audio !== undefined) voice.play(audio.audioBase, audio.transcript.length);
     lastAction = `inspected:${item.id}`;
   }
 
@@ -241,6 +286,7 @@ export function boot(root: HTMLElement): GameHandle {
     const next = reduceFocus(focus, 'closeInspect');
     if (next.mode === focus.mode) return;
     focus = next;
+    voice.stop();
     hidePanel();
     input.requestLock();
     ambience.setActive(true);
@@ -317,6 +363,7 @@ export function boot(root: HTMLElement): GameHandle {
     const next = reduceFocus(focus, 'pause');
     if (next.mode === focus.mode) return;
     focus = next;
+    voice.stop();
     input.exitLock();
     ambience.setActive(false);
     setTarget(null);
@@ -419,6 +466,7 @@ export function boot(root: HTMLElement): GameHandle {
     // Input must stop too, or Tab could reopen a panel over this error.
     input.dispose();
     ambience.dispose();
+    voice.dispose();
     showOverlay(
       'Signal lost',
       'The 3D context was lost and cannot continue.',
@@ -500,6 +548,7 @@ export function boot(root: HTMLElement): GameHandle {
       input.dispose();
       debug?.dispose();
       ambience.dispose();
+      voice.dispose();
       hidePrompt();
       world.dispose();
       renderer.dispose();

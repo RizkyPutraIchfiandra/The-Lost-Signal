@@ -30,6 +30,8 @@ export interface AudioLogSpec {
   readonly title: string;
   readonly source: string;
   readonly timestamp: string;
+  /** One recorded line per file: `${audioBase}-1.mp3`, `${audioBase}-2.mp3`, … */
+  readonly audioBase: string;
   readonly transcript: readonly string[];
 }
 
@@ -39,6 +41,7 @@ export const AUDIO_LOGS = [
     title: 'Reception recorder',
     source: 'Reception desk — M. Alder',
     timestamp: '14 March · 23:41',
+    audioBase: 'audio/log-reception-2341',
     transcript: [
       '"Alder, reception. The board is still live after the shutdown order."',
       '"I logged an arrival at 23:40. I did not see anyone come through the door."',
@@ -50,6 +53,7 @@ export const AUDIO_LOGS = [
     title: 'Array control recorder',
     source: 'Control room — M. Alder',
     timestamp: '14 March · 23:16',
+    audioBase: 'audio/log-control-2316',
     transcript: [
       '"The array is repeating a header we have not sent."',
       '"I have cut the input cable. It can receive, but it cannot answer."',
@@ -85,6 +89,8 @@ export interface ChapterRevealSpec {
   readonly label: string;
   readonly timestamp: string;
   readonly frequency: string;
+  /** One recorded line per file, same naming rule as the audio logs. */
+  readonly audioBase: string;
   readonly transcript: readonly string[];
   readonly closing: string;
   /** Sources that set up this reveal; each one is available before it fires. */
@@ -96,6 +102,7 @@ export const CHAPTER_REVEAL = {
   label: 'FINAL TRANSMISSION',
   timestamp: '23:12',
   frequency: '44.700 MHz',
+  audioBase: 'audio/reveal-2312',
   transcript: [
     `"Field investigator ${INVESTIGATOR_CALLSIGN}. Your telemetry stopped at 23:12."`,
     '"You are still receiving."',
@@ -111,3 +118,23 @@ export const CHAPTER_REVEAL = {
     'ev-maintenance-note',
   ],
 } as const satisfies ChapterRevealSpec;
+
+export interface ChapterCreditsSpec {
+  readonly title: string;
+  readonly lines: readonly string[];
+  readonly closing: string;
+}
+
+/** Shown once the reveal is closed. No new plot information belongs here. */
+export const CHAPTER_CREDITS = {
+  title: 'CHAPTER 1 COMPLETE',
+  lines: [
+    'THE LOST SIGNAL',
+    'Chapter 1 — The Arrival',
+    '',
+    'A browser mystery built with OpenCode.',
+    'Three.js · TypeScript · Vite',
+  ],
+  closing:
+    'The station holds its breath. Chapter 2 is not part of this build; the signal ends here.',
+} as const satisfies ChapterCreditsSpec;

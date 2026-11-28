@@ -21,12 +21,30 @@ line from memory.
 
 ## Clues
 
-- [ ] All six amber markers are identifiable from normal walking distance:
-      sign-in sheet, closure notice, fuse panel, receiver console, archive terminal,
-      maintenance note.
+- [ ] All eight amber markers are identifiable from normal walking distance:
+      sign-in sheet, closure notice, reception recorder, fuse panel, array control recorder,
+      receiver console, archive terminal, maintenance note.
 - [ ] Each marker reads as part of its surface, not as a floating object.
 - [ ] No essential marker is hidden behind a prop or below knee height.
 - [ ] Approaching a marker from the walkable side is possible within 2 m.
+
+## Audio logs and narrative
+
+- [ ] The opening panel shows the 44.700 MHz transmission and assigns investigator WREN.
+- [ ] Reception recorder and array control recorder both show a transcript when used with E.
+- [ ] Each recording plays audible lines; closing the panel stops the audio immediately.
+- [ ] Audio is subordinate to the transcript: every clue is readable with sound muted.
+- [ ] After fuse, receiver and archive work, the journal shows three DONE and one OPEN objective.
+- [ ] Closing the journal before the final connection does not trigger the reveal.
+- [ ] The reveal names WREN and only appears after all four objectives are DONE.
+- [ ] Closing the reveal shows the end card, and "Return to the station" restores play.
+
+## Persistence
+
+- [ ] Solve the fuse, lock the receiver and match the archive log; reload the page.
+- [ ] Power is still on, both puzzles read as solved, and their evidence records are present.
+- [ ] Complete the chapter, reload, and confirm the reveal does not replay by itself.
+- [ ] Clear site data, reload, and confirm Chapter 1 starts from a clean state.
 
 ## Controls and UI
 

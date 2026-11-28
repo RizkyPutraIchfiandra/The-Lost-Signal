@@ -53,8 +53,10 @@ export function initialState(): ArchiveState {
   return { selectedId: null, hintLevel: 0, solved: false };
 }
 
-export function createArchivePuzzle(): ArchivePuzzle {
-  let state = initialState();
+export function createArchivePuzzle(solved = false): ArchivePuzzle {
+  let state = solved
+    ? { selectedId: ARCHIVE_TARGET_ID, hintLevel: 0, solved: true }
+    : initialState();
   let lastAttempt: ArchiveAttempt | null = null;
   const listeners = new Set<(event: ArchivePuzzleEvent) => void>();
 

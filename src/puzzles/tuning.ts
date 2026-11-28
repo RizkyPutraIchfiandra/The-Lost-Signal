@@ -89,8 +89,8 @@ export function initialState(): TuningState {
  * hint level and completion events. What a solved puzzle unlocks is decided by
  * the caller.
  */
-export function createTuningPuzzle(): TuningPuzzle {
-  let state = initialState();
+export function createTuningPuzzle(solved = false): TuningPuzzle {
+  let state = solved ? { dial: CARRIER, hintLevel: 0, solved: true } : initialState();
   let lastAttempt: TuningAttempt | null = null;
   const listeners = new Set<(event: TuningPuzzleEvent) => void>();
 
