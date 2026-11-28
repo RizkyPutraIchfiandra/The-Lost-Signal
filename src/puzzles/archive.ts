@@ -72,8 +72,9 @@ export function createArchivePuzzle(): ArchivePuzzle {
     select(id: string): ArchiveState {
       if (state.solved) return state;
       // Unknown IDs are ignored rather than stored as a bogus selection.
-      if (recordById(id) === undefined) return state;
-      state = { ...state, selectedId: id as ArchiveRecordId };
+      const record = recordById(id);
+      if (record === undefined) return state;
+      state = { ...state, selectedId: record.id };
       lastAttempt = null;
       return state;
     },

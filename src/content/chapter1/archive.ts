@@ -72,11 +72,12 @@ export const ARCHIVE_RECORDS = [
   },
 ] as const satisfies readonly ArchiveRecord[];
 
-export type ArchiveRecordId = (typeof ARCHIVE_RECORDS)[number]['id'];
+export type ArchiveRecordSpec = (typeof ARCHIVE_RECORDS)[number];
+export type ArchiveRecordId = ArchiveRecordSpec['id'];
 
 /** Stable identity, never the rendered label or body text. */
 export const ARCHIVE_TARGET_ID: ArchiveRecordId = 'log-09-114';
 
-export function recordById(id: string): ArchiveRecord | undefined {
+export function recordById(id: string): ArchiveRecordSpec | undefined {
   return ARCHIVE_RECORDS.find((record) => record.id === id);
 }
