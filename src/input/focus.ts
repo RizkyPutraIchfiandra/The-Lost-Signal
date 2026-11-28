@@ -1,0 +1,31 @@
+export type FocusMode = 'playing' | 'paused' | 'journal';
+
+export type FocusEvent = 'pause' | 'resume' | 'toggleJournal' | 'lockLost';
+
+export interface FocusState {
+  readonly mode: FocusMode;
+}
+
+/**
+ * Single owner of what the player can do. Only `playing` may hold pointer lock,
+ * so every panel and every unexpected unlock funnels through here.
+ */
+export function reduceFocus(state: FocusState, event: FocusEvent): FocusState {
+  switch (event) {
+    case 'pause':
+      // Esc always opens pause, from play or from the journal.
+      return state.mode === 'paused' ? state : { mode: 'paused' };
+    case 'lockLost':
+      return state.mode === 'playing' ? { mode: 'paused' } : state;
+    case 'resume':
+      return state.mode === 'paused' ? { mode: 'playing' } : state;
+    case 'toggleJournal':
+      if (state.mode === 'playing') return { mode: 'journal' };
+      if (state.mode === 'journal') return { mode: 'playing' };
+      return state;
+  }
+}
+
+export function holdsPointerLock(mode: FocusMode): boolean {
+  return mode === 'playing';
+}

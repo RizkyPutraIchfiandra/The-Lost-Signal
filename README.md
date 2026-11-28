@@ -31,10 +31,21 @@ binary explicitly or fix `PATH` order:
 ```
 
 ## Current status
-M0 scaffold only: Vite, strict TypeScript, Three.js, Vitest, and a boot that renders a single
-static scene with resize handling and explicit loading, WebGL2-unsupported, and context-loss
-fallbacks. No player input, movement, interaction, puzzles, narrative, audio, or saves exist yet.
-Do not describe the game as playable.
+M1 and M2 are implemented: modular renderer, world, camera, focus machine, first-person
+controller with delta-time movement and wall sliding, pause, journal placeholder, and a
+`?debug=1` overlay reporting frame percentiles, draw calls, triangles, mode and position.
+
+Working: WASD movement, mouse look under pointer lock, collision against room walls and props,
+Esc pause with resume, Tab journal toggle, E interact intent (no targets yet, so it only records),
+window resize, WebGL2 and context-loss fallbacks.
+
+Not built yet: interaction targets, puzzles, evidence, narrative, audio, saves. The game cannot
+be completed, and nothing here should be described as a playable chapter.
+
+Controls: `WASD` move, mouse look, `E` interact, `Tab` journal, `Esc` pause.
+
+Known limitation: if the browser refuses pointer lock, the game stays in playing mode with
+keyboard movement but no mouse look, and there is no user-facing message for that case yet.
 
 ## Project quality strategy
 This pack is designed to improve output quality across models by requiring:

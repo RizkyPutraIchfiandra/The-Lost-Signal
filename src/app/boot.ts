@@ -1,9 +1,24 @@
 import * as THREE from 'three';
 import { detectWebGL2 } from './capabilities';
+import { createDebugOverlay, type DebugOverlay } from '../core/debug';
+import { startLoop } from '../core/loop';
+import type { Vec2 } from '../core/geometry';
+import { createInput } from '../input/input';
+import { reduceFocus, type FocusState } from '../input/focus';
+import { applyLookDelta, stepPosition } from '../player/movement';
+import { resolveMovement } from '../player/collision';
+import {
+  EYE_HEIGHT,
+  LOOK_SENSITIVITY,
+  MAX_PIXEL_RATIO,
+  PLAYER_RADIUS,
+  WALK_SPEED,
+} from '../player/config';
+import { applyCamera, createCamera } from '../rendering/camera';
+import { createRenderer } from '../rendering/renderer';
+import { createWorld } from '../rendering/world';
+import { hidePanel, showPanel } from '../ui/panels';
 import { hideOverlay, showOverlay } from '../ui/status';
-
-const MAX_PIXEL_RATIO = 1.5;
-const MAX_DELTA_SECONDS = 0.1;
 
 export interface GameHandle {
   dispose(): void;
@@ -11,9 +26,17 @@ export interface GameHandle {
 
 const INERT: GameHandle = { dispose: (): void => {} };
 
+const CONTROLS: readonly string[] = [
+  'WASD — move',
+  'Mouse — look',
+  'E — interact',
+  'Tab — journal',
+  'Esc — pause',
+];
+
 /**
- * M0 boot: capability gate, one renderer, one scene, resize, clamped loop.
- * Renderer lifecycle moves to src/rendering in M1; keep this file thin until then.
+ * M1/M2 runtime: one renderer, one world, one focus owner, one clock.
+ * Interaction targets and puzzle content are not implemented yet.
  */
 export function boot(root: HTMLElement): GameHandle {
   showOverlay('THE LOST SIGNAL', 'Restoring equipment…');
@@ -30,7 +53,7 @@ export function boot(root: HTMLElement): GameHandle {
 
   let renderer: THREE.WebGLRenderer;
   try {
-    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer = createRenderer({ maxPixelRatio: MAX_PIXEL_RATIO });
   } catch (error) {
     showOverlay(
       'Renderer failed',
@@ -41,37 +64,82 @@ export function boot(root: HTMLElement): GameHandle {
     return INERT;
   }
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.1;
-  root.append(renderer.domElement);
+  const canvas = renderer.domElement;
+  canvas.tabIndex = 0;
+  root.append(canvas);
 
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x05070a);
-  scene.fog = new THREE.Fog(0x05070a, 6, 22);
+  const world = createWorld();
+  const camera = createCamera();
 
-  const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 60);
-  camera.position.set(0, 1.65, 4.2);
-  camera.lookAt(0, 1.1, 0);
+  let focus: FocusState = { mode: 'paused' };
+  let position: Vec2 = { x: world.spawn.x, z: world.spawn.z };
+  let yaw = 0;
+  let pitch = 0;
+  let lastAction = 'none';
+  let firstFrame = true;
 
-  const floor = new THREE.Mesh(
-    new THREE.PlaneGeometry(20, 20),
-    new THREE.MeshStandardMaterial({ color: 0x1b232c, roughness: 0.9 }),
-  );
-  floor.rotation.x = -Math.PI / 2;
-  scene.add(floor);
+  const debug: DebugOverlay | null = new URLSearchParams(window.location.search).has('debug')
+    ? createDebugOverlay(root)
+    : null;
 
-  const equipment = new THREE.Mesh(
-    new THREE.BoxGeometry(1, 1, 1),
-    new THREE.MeshStandardMaterial({ color: 0x44586a, roughness: 0.55, metalness: 0.25 }),
-  );
-  equipment.position.set(0, 0.6, 0);
-  scene.add(equipment);
+  function requestResume(): void {
+    const next = reduceFocus(focus, 'resume');
+    if (next.mode === focus.mode) return;
+    focus = next;
+    hidePanel();
+    input.requestLock();
+  }
 
-  scene.add(new THREE.HemisphereLight(0x9fc3d8, 0x0a0d12, 1.6));
-  const keyLight = new THREE.DirectionalLight(0xc9dced, 2.4);
-  keyLight.position.set(3, 6, 2);
-  scene.add(keyLight);
+  function openPause(note?: string): void {
+    showPanel({
+      title: 'PAUSED',
+      body: CONTROLS,
+      ...(note === undefined ? {} : { hint: note }),
+      actions: [{ label: 'Resume', onSelect: requestResume }],
+    });
+  }
+
+  function pause(): void {
+    const next = reduceFocus(focus, 'pause');
+    if (next.mode === focus.mode) return;
+    focus = next;
+    input.exitLock();
+    openPause();
+  }
+
+  function toggleJournal(): void {
+    const next = reduceFocus(focus, 'toggleJournal');
+    if (next.mode === focus.mode) return;
+    focus = next;
+
+    if (focus.mode === 'journal') {
+      input.exitLock();
+      showPanel({
+        title: 'JOURNAL',
+        body: ['No evidence recorded yet.'],
+        hint: 'Press Tab to return.',
+      });
+      return;
+    }
+
+    hidePanel();
+    input.requestLock();
+  }
+
+  const input = createInput(canvas, {
+    onPause: pause,
+    onToggleJournal: toggleJournal,
+    onInteract: () => {
+      lastAction = 'interact';
+    },
+    onLockChange: (locked) => {
+      if (locked) return;
+      const next = reduceFocus(focus, 'lockLost');
+      if (next.mode === focus.mode) return;
+      focus = next;
+      openPause('Mouse control was released. Click Resume to continue.');
+    },
+  });
 
   const resize = (): void => {
     const width = root.clientWidth || window.innerWidth;
@@ -84,7 +152,8 @@ export function boot(root: HTMLElement): GameHandle {
 
   const onContextLost = (event: Event): void => {
     event.preventDefault();
-    cancelAnimationFrame(frame);
+    loop.stop();
+    hidePanel();
     showOverlay(
       'Signal lost',
       'The 3D context was lost and cannot continue.',
@@ -93,48 +162,76 @@ export function boot(root: HTMLElement): GameHandle {
     );
   };
 
-  let frame = 0;
-  let last = performance.now();
-  let firstFrame = true;
-  // Decorative motion only; the scene is static for users who ask for less motion.
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const onVisibilityChange = (): void => {
+    if (document.hidden) pause();
+  };
 
-  const renderFrame = (now: number): void => {
-    frame = requestAnimationFrame(renderFrame);
-    const delta = Math.min((now - last) / 1000, MAX_DELTA_SECONDS);
-    last = now;
-    if (!reduceMotion) equipment.rotation.y += delta * 0.35;
-    renderer.render(scene, camera);
+  applyCamera(camera, position, yaw, pitch, EYE_HEIGHT);
+  resize();
+
+  const resizeObserver = new ResizeObserver(resize);
+  resizeObserver.observe(root);
+  window.addEventListener('resize', resize);
+  document.addEventListener('visibilitychange', onVisibilityChange);
+
+  if (debug !== null) {
+    debug.setState(
+      () =>
+        `mode=${focus.mode} | x=${position.x.toFixed(2)} z=${position.z.toFixed(2)} | last=${lastAction}`,
+    );
+  }
+
+  const loop = startLoop((delta) => {
+    const look = input.consumeLook();
+
+    if (focus.mode === 'playing') {
+      if (look.x !== 0 || look.y !== 0) {
+        const next = applyLookDelta({ yaw, pitch }, look.x, look.y, LOOK_SENSITIVITY);
+        yaw = next.yaw;
+        pitch = next.pitch;
+      }
+      const desired = stepPosition(position, yaw, input.axis(), WALK_SPEED, delta);
+      position = resolveMovement(position, desired, PLAYER_RADIUS, world.colliders);
+      applyCamera(camera, position, yaw, pitch, EYE_HEIGHT);
+    }
+
+    renderer.render(world.scene, camera);
+    debug?.frame(delta, {
+      calls: renderer.info.render.calls,
+      triangles: renderer.info.render.triangles,
+    });
+
     if (firstFrame) {
       firstFrame = false;
       hideOverlay();
     }
-  };
+  });
 
-  resize();
-  // ResizeObserver fires after layout settles; window resize alone can read stale sizes.
-  const resizeObserver = new ResizeObserver(resize);
-  resizeObserver.observe(root);
-  window.addEventListener('resize', resize);
-  renderer.domElement.addEventListener('webglcontextlost', onContextLost);
-  frame = requestAnimationFrame(renderFrame);
+  // Attached after the loop exists so the handler can never observe a TDZ.
+  canvas.addEventListener('webglcontextlost', onContextLost);
+
+  showPanel({
+    title: 'THE LOST SIGNAL',
+    body: CONTROLS,
+    hint: 'Click Begin to capture mouse look. Esc pauses at any time.',
+    actions: [{ label: 'Begin', onSelect: requestResume }],
+  });
 
   return {
     dispose(): void {
-      cancelAnimationFrame(frame);
+      loop.stop();
       resizeObserver.disconnect();
       window.removeEventListener('resize', resize);
-      renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
-      scene.traverse((object) => {
-        if (!(object instanceof THREE.Mesh)) return;
-        object.geometry.dispose();
-        const materials = Array.isArray(object.material) ? object.material : [object.material];
-        for (const material of materials) material.dispose();
-      });
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      canvas.removeEventListener('webglcontextlost', onContextLost);
+      input.dispose();
+      debug?.dispose();
+      world.dispose();
       renderer.dispose();
       // Release the GL context explicitly; HMR reloads would otherwise stack contexts.
       renderer.forceContextLoss();
-      renderer.domElement.remove();
+      canvas.remove();
+      hidePanel();
       hideOverlay();
     },
   };
