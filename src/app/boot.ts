@@ -560,11 +560,11 @@ export function boot(root: HTMLElement): GameHandle {
     if (focus.mode === 'playing') {
       if (look.x !== 0 || look.y !== 0) {
         const next = applyLookDelta(
-        { yaw, pitch },
-        look.x,
-        look.y,
-        LOOK_SENSITIVITY * settings.sensitivity,
-      );
+          { yaw, pitch },
+          look.x,
+          look.y,
+          LOOK_SENSITIVITY * settings.sensitivity,
+        );
         yaw = next.yaw;
         pitch = next.pitch;
       }

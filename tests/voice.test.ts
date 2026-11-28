@@ -4,6 +4,7 @@ import { CHAPTER_REVEAL, AUDIO_LOGS, OPENING_TRANSMISSION } from '../src/content
 
 class FakeAudio {
   static instances: FakeAudio[] = [];
+  static rejectPlay = false;
   volume = 1;
   paused = false;
   private readonly listeners = new Map<string, () => void>();
@@ -17,6 +18,10 @@ class FakeAudio {
   }
 
   play(): Promise<void> {
+    if (FakeAudio.rejectPlay) {
+      FakeAudio.rejectPlay = false;
+      return Promise.reject(new Error('blocked'));
+    }
     return Promise.resolve();
   }
 
@@ -36,6 +41,7 @@ class FakeAudio {
 afterEach(() => {
   vi.unstubAllGlobals();
   FakeAudio.instances = [];
+  FakeAudio.rejectPlay = false;
 });
 
 describe('recorded voice lines', () => {
@@ -106,5 +112,24 @@ describe('voice queue', () => {
     voice.stop();
     expect(seen).toEqual([0, 1, null]);
     expect(FakeAudio.instances[1]?.paused).toBe(true);
+  });
+
+  it('advances once when a file errors and its play() rejects', async () => {
+    FakeAudio.rejectPlay = true;
+    vi.stubGlobal('Audio', FakeAudio);
+    const seen: (number | null)[] = [];
+    const voice = createVoice();
+
+    voice.play('audio/x', 2, (index) => seen.push(index));
+    FakeAudio.instances[0]?.fail();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(FakeAudio.instances).toHaveLength(2);
+    expect(seen).toEqual([0, 1]);
+
+    FakeAudio.instances[1]?.end();
+    expect(seen).toEqual([0, 1, null]);
+    voice.dispose();
   });
 });

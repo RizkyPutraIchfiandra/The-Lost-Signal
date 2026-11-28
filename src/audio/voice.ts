@@ -67,14 +67,22 @@ export function createVoice(): VoicePlayback {
 
         const line = index;
         const audio = new Audio(files[line]);
+        // `error` and a rejected play() can both fire for the same file; only
+        // one of them may move the queue, or the next line is skipped.
+        let settled = false;
+        const next = (): void => {
+          if (settled) return;
+          settled = true;
+          advance();
+        };
         index += 1;
         audio.volume = volume;
         current = audio;
         onLine?.(line);
-        audio.addEventListener('ended', advance);
+        audio.addEventListener('ended', next);
         // A blocked or missing file must not silence the rest of the log.
-        audio.addEventListener('error', advance);
-        void audio.play().catch(advance);
+        audio.addEventListener('error', next);
+        void audio.play().catch(next);
       };
 
       advance();

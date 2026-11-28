@@ -58,7 +58,8 @@ Manual check: `docs/quality/PLAYTEST_CHECKLIST.md`.
 
 Known limitation: if the browser refuses pointer lock, the game returns to PAUSED with a note;
 click Resume again. Saves are per browser profile. New Game on the opening screen clears chapter
-progress but keeps the volume preference, and clearing site data removes everything.
+progress but keeps the volume preference, and clearing site data removes everything. The camera has
+no shake or head bob, so there is no reduced-shake toggle.
 
 ## Project quality strategy
 This pack is designed to improve output quality across models by requiring:
