@@ -49,8 +49,10 @@ the same information if audio is blocked or muted.
 
 Presentation: dark industrial palette with a cool key light and warm practicals, emissive
 fixtures, screens and wayfinding strips, a procedural floor grid, centred reticle that reacts to a
-valid target, and keycap-styled interaction prompts. Room tone ducks under recorded voice lines.
-The measured budget at 1280x720 was about 74 draw calls and 880 triangles in the busiest room,
+valid target, and keycap-styled interaction prompts. Set dressing (waiting chairs, water cooler,
+coat rack, noticeboard, corridor services, control-room shelving and cartons) is merged per material
+so clutter does not grow the draw-call budget. Room tone ducks under recorded voice lines.
+The measured budget at 1280x720 was about 78 draw calls and 2.3k triangles in the busiest room,
 holding 60 fps on the authoring machine.
 
 Not built yet: Chapters 2–4, credits beyond the Chapter 1 end card, and any ending branch.
