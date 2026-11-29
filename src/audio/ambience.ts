@@ -17,7 +17,7 @@ const ACTIVE_GAIN = 0.025;
 export function createAmbience(): Ambience {
   let context: AudioContext | null = null;
   let master: GainNode | null = null;
-  const oscillators: OscillatorNode[] = [];
+  const sources: AudioScheduledSourceNode[] = [];
   let disposed = false;
   let active = false;
   let volume = 1;
@@ -63,7 +63,7 @@ export function createAmbience(): Ambience {
       gain.gain.value = level;
       oscillator.connect(gain).connect(filter);
       oscillator.start();
-      oscillators.push(oscillator);
+      sources.push(oscillator);
     }
 
     // Slow drift on the cutoff; a static low hum reads as a test tone.
@@ -73,7 +73,40 @@ export function createAmbience(): Ambience {
     lfoDepth.gain.value = 70;
     lfo.connect(lfoDepth).connect(filter.frequency);
     lfo.start();
-    oscillators.push(lfo);
+    sources.push(lfo);
+
+    // Air handling: filtered noise under the hum, so the room has a size.
+    const noise = context.createBufferSource();
+    const buffer = context.createBuffer(1, Math.floor(context.sampleRate * 2), context.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let index = 0; index < data.length; index += 1) data[index] = Math.random() * 2 - 1;
+    noise.buffer = buffer;
+    noise.loop = true;
+    const airFilter = context.createBiquadFilter();
+    airFilter.type = 'bandpass';
+    airFilter.frequency.value = 430;
+    airFilter.Q.value = 0.5;
+    const airGain = context.createGain();
+    airGain.gain.value = 0.28;
+    noise.connect(airFilter).connect(airGain).connect(masterNode);
+    noise.start();
+    sources.push(noise);
+
+    // Distant machinery: a sub thump breathing every few seconds.
+    const machinery = context.createOscillator();
+    machinery.type = 'sine';
+    machinery.frequency.value = 39;
+    const machineryGain = context.createGain();
+    machineryGain.gain.value = 0.12;
+    const machineryLfo = context.createOscillator();
+    machineryLfo.frequency.value = 0.09;
+    const machineryDepth = context.createGain();
+    machineryDepth.gain.value = 0.1;
+    machineryLfo.connect(machineryDepth).connect(machineryGain.gain);
+    machinery.connect(machineryGain).connect(masterNode);
+    machinery.start();
+    machineryLfo.start();
+    sources.push(machinery, machineryLfo);
 
     return context;
   }
@@ -113,15 +146,15 @@ export function createAmbience(): Ambience {
 
     dispose(): void {
       disposed = true;
-      for (const oscillator of oscillators) {
+      for (const source of sources) {
         try {
-          oscillator.stop();
-          oscillator.disconnect();
+          source.stop();
+          source.disconnect();
         } catch {
           // Already stopped by the browser.
         }
       }
-      oscillators.length = 0;
+      sources.length = 0;
       master?.disconnect();
       master = null;
       if (context !== null) {

@@ -18,6 +18,10 @@ const PANEL_ID = 'ui-puzzle';
 export interface TuningPanelOptions {
   readonly puzzle: TuningPuzzle;
   readonly onClose: () => void;
+  /** Radio noise while the dial moves; the panel does not own an audio system. */
+  readonly onNudge?: () => void;
+  /** A failed lock should sound like noise, not silence. */
+  readonly onMiss?: () => void;
 }
 
 export function hideTuningPanel(): void {
@@ -26,7 +30,7 @@ export function hideTuningPanel(): void {
 
 export function showTuningPanel(options: TuningPanelOptions): void {
   hideTuningPanel();
-  const { puzzle, onClose } = options;
+  const { puzzle, onClose, onNudge, onMiss } = options;
 
   const panel = document.createElement('section');
   panel.id = PANEL_ID;
@@ -70,6 +74,7 @@ export function showTuningPanel(options: TuningPanelOptions): void {
     button.setAttribute('aria-label', entry.aria);
     button.addEventListener('click', () => {
       puzzle.nudge(entry.step);
+      onNudge?.();
       render();
     });
     dialRow.append(button);
@@ -97,6 +102,7 @@ export function showTuningPanel(options: TuningPanelOptions): void {
   tune.textContent = 'LOCK RECEIVER';
   tune.addEventListener('click', () => {
     puzzle.tune();
+    if (!puzzle.state().solved) onMiss?.();
     render();
     // The lock button disappears on success, so focus must not stay on it.
     if (puzzle.state().solved) leave.focus();

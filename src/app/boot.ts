@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import { detectWebGL2 } from './capabilities';
 import { createAmbience } from '../audio/ambience';
+import { createEffects } from '../audio/effects';
 import {
   INTERACTABLES,
   zoneAt,
   type InteractableSpec,
 } from '../content/chapter1/rooms';
+import { evidenceById } from '../content/chapter1/evidence';
 import {
   CHAPTER_CREDITS,
   CHAPTER_REVEAL,
@@ -15,7 +17,7 @@ import {
 } from '../content/chapter1/narrative';
 import { chapterReady, objectiveStatuses, type ChapterProgress } from '../narrative/objectives';
 import { createVoice } from '../audio/voice';
-import { DEFAULT_SETTINGS, loadSettings, saveSettings } from '../settings/settings';
+import { DEFAULT_SETTINGS, loadSettings, saveSettings, type Settings } from '../settings/settings';
 import { createDebugOverlay, type DebugOverlay } from '../core/debug';
 import { startLoop } from '../core/loop';
 import type { Vec2 } from '../core/geometry';
@@ -62,6 +64,7 @@ import { hideSettingsPanel, showSettingsPanel } from '../ui/settingsPanel';
 import { hidePrompt, showPrompt } from '../ui/prompt';
 import { ensureReticle, setReticleTargeting } from '../ui/reticle';
 import { hideOverlay, showOverlay } from '../ui/status';
+import { createHud } from '../ui/hud';
 
 export interface GameHandle {
   dispose(): void;
@@ -118,24 +121,41 @@ export function boot(root: HTMLElement): GameHandle {
   const storage = browserStorage();
   const savedProgress = loadProgressSave(storage) ?? EMPTY_PROGRESS;
 
-  const world = createWorld();
+  const world = createWorld({ renderer });
   const camera = createCamera();
   const ambience = createAmbience();
+  const effects = createEffects();
   const voice = createVoice();
+  const hud = createHud(root);
   let settings = loadSettings(storage) ?? DEFAULT_SETTINGS;
-  ambience.setVolume(settings.volume);
-  voice.setVolume(settings.volume);
+
+  function applyAudio(next: Settings): void {
+    const master = next.muted ? 0 : next.volume;
+    ambience.setVolume(master * next.ambience);
+    effects.setVolume(master * next.effects);
+    voice.setVolume(master);
+  }
+  applyAudio(settings);
+
   const fusePuzzle = createFusePuzzle(savedProgress.power);
   const tuningPuzzle = createTuningPuzzle(savedProgress.receiver);
   const archivePuzzle = createArchivePuzzle(savedProgress.archive);
   if (savedProgress.power) world.setPowered(true);
 
   const evidenceStore = createEvidenceStore(loadEvidenceSave(storage) ?? undefined);
+  /** Only ids added after load should raise a toast. */
+  const filedEvidence = new Set(evidenceStore.state().evidence);
   evidenceStore.subscribe((state) => {
     saveEvidenceSave(storage, {
       evidence: state.evidence,
       connections: state.connections,
     });
+    for (const id of state.evidence) {
+      if (filedEvidence.has(id)) continue;
+      filedEvidence.add(id);
+      hud.toast(`EVIDENCE FILED — ${evidenceById(id)?.title ?? id}`);
+      effects.play('paper');
+    }
   });
   // Progress and evidence save separately; a cleared evidence key must not
   // leave a solved puzzle without its transcript.
@@ -152,6 +172,9 @@ export function boot(root: HTMLElement): GameHandle {
   let chapterDone = savedProgress.chapterComplete;
   let revealSeen = chapterDone;
   let firstFrame = true;
+  let elapsed = 0;
+  let stepDistance = 0;
+  let hudClock = 0;
 
   function persistProgress(): void {
     saveProgressSave(storage, {
@@ -177,6 +200,8 @@ export function boot(root: HTMLElement): GameHandle {
     powerOn = true;
     world.setPowered(true);
     lastAction = `power:${event.puzzleId}`;
+    effects.play('power');
+    hud.toast('POWER RESTORED — corridor lights online');
     persistProgress();
   });
 
@@ -184,6 +209,7 @@ export function boot(root: HTMLElement): GameHandle {
     if (event.puzzleId !== TUNING_PUZZLE_ID) return;
     evidenceStore.collect('ev-receiver-transcript');
     lastAction = `evidence:${event.puzzleId}`;
+    effects.play('success');
     persistProgress();
   });
 
@@ -191,6 +217,7 @@ export function boot(root: HTMLElement): GameHandle {
     if (event.puzzleId !== ARCHIVE_PUZZLE_ID) return;
     evidenceStore.collect('ev-archive-log');
     lastAction = `evidence:${event.puzzleId}`;
+    effects.play('success');
     persistProgress();
   });
 
@@ -201,6 +228,7 @@ export function boot(root: HTMLElement): GameHandle {
   function setTarget(next: InteractableSpec | null): void {
     if (next === target) return;
     target = next;
+    world.setHighlight(next?.id ?? null);
     // A puzzle panel is not plain text, so its prompt says what E really does.
     const verb =
       target?.puzzle !== undefined ? 'Use' : target?.audioLogId !== undefined ? 'Listen' : 'Inspect';
@@ -240,6 +268,7 @@ export function boot(root: HTMLElement): GameHandle {
       actions: [{ label: 'Close', onSelect: closeReveal }],
     });
     playVoice(CHAPTER_REVEAL.audioBase, CHAPTER_REVEAL.transcript.length, panel);
+    effects.play('signal');
     lastAction = 'reveal';
   }
 
@@ -273,6 +302,7 @@ export function boot(root: HTMLElement): GameHandle {
     hidePanel();
     input.requestLock();
     ambience.setActive(true);
+    effects.setActive(true);
     lastAction = 'chapter-end';
   }
 
@@ -302,6 +332,7 @@ export function boot(root: HTMLElement): GameHandle {
     });
     if (item.evidenceId !== undefined) evidenceStore.collect(item.evidenceId);
     if (audio !== undefined) playVoice(audio.audioBase, audio.transcript.length, panel);
+    else effects.play(item.evidenceId !== undefined ? 'paper' : 'tick');
     lastAction = `inspected:${item.id}`;
   }
 
@@ -313,6 +344,7 @@ export function boot(root: HTMLElement): GameHandle {
     hidePanel();
     input.requestLock();
     ambience.setActive(true);
+    effects.setActive(true);
     lastAction = 'closed';
     maybePresentReveal();
   }
@@ -336,7 +368,13 @@ export function boot(root: HTMLElement): GameHandle {
 
   function openTuningPuzzle(): void {
     if (!enterPuzzle()) return;
-    showTuningPanel({ puzzle: tuningPuzzle, onClose: closePuzzle });
+    showTuningPanel({
+      puzzle: tuningPuzzle,
+      onClose: closePuzzle,
+      onNudge: () => effects.play('static'),
+      onMiss: () => effects.play('static'),
+    });
+    effects.play('static');
     lastAction = `puzzle:${TUNING_PUZZLE_ID}`;
   }
 
@@ -359,6 +397,7 @@ export function boot(root: HTMLElement): GameHandle {
     hidePuzzlePanels();
     input.requestLock();
     ambience.setActive(true);
+    effects.setActive(true);
     lastAction = 'closed';
     maybePresentReveal();
   }
@@ -382,22 +421,23 @@ export function boot(root: HTMLElement): GameHandle {
     hidePanel();
     input.requestLock();
     ambience.setActive(true);
+    effects.setActive(true);
     maybePresentReveal();
   }
 
-  function openSettings(): void {
+  function openSettings(returnTo: 'pause' | 'title' = 'pause'): void {
     hidePanel();
     showSettingsPanel({
       settings,
       onChange: (next) => {
         settings = next;
-        ambience.setVolume(settings.volume);
-        voice.setVolume(settings.volume);
+        applyAudio(settings);
         saveSettings(storage, settings);
       },
       onClose: () => {
         hideSettingsPanel();
-        openPause();
+        if (returnTo === 'title') showTitle();
+        else openPause();
       },
     });
     lastAction = 'settings';
@@ -407,10 +447,11 @@ export function boot(root: HTMLElement): GameHandle {
     showPanel({
       title: 'PAUSED',
       body: CONTROLS,
-      ...(note === undefined ? {} : { hint: note }),
+      hint: note ?? 'Progress saves automatically after each discovery.',
       actions: [
         { label: 'Resume', onSelect: requestResume },
         { label: 'Settings', onSelect: openSettings },
+        { label: 'Main Menu', onSelect: showTitle },
       ],
     });
   }
@@ -458,6 +499,7 @@ export function boot(root: HTMLElement): GameHandle {
     hideJournalPanel();
     input.requestLock();
     ambience.setActive(true);
+    effects.setActive(true);
     lastAction = 'closed';
     maybePresentReveal();
   }
@@ -473,9 +515,12 @@ export function boot(root: HTMLElement): GameHandle {
       }
       if (focus.mode !== 'playing') return;
       if (target === null) {
+        // A miss is feedback-free: a failure tone would punish looking around.
         lastAction = 'interact-miss';
         return;
       }
+      world.flash(target.id);
+      effects.play('click');
       if (target.puzzle === FUSE_PUZZLE_ID) {
         openFusePuzzle();
         return;
@@ -511,6 +556,15 @@ export function boot(root: HTMLElement): GameHandle {
     },
   });
 
+  // Every panel button gets the same quiet click; the UI never has one sound
+  // per component.
+  const onUiClick = (event: MouseEvent): void => {
+    if (event.target instanceof Element && event.target.closest('button') !== null) {
+      effects.play('click');
+    }
+  };
+  root.addEventListener('click', onUiClick);
+
   const resize = (): void => {
     const width = root.clientWidth || window.innerWidth;
     const height = root.clientHeight || window.innerHeight;
@@ -530,6 +584,7 @@ export function boot(root: HTMLElement): GameHandle {
     // Input must stop too, or Tab could reopen a panel over this error.
     input.dispose();
     ambience.dispose();
+    effects.dispose();
     voice.dispose();
     showOverlay(
       'Signal lost',
@@ -559,6 +614,8 @@ export function boot(root: HTMLElement): GameHandle {
   }
 
   const loop = startLoop((delta) => {
+    elapsed += delta;
+    world.update(elapsed);
     const look = input.consumeLook();
 
     if (focus.mode === 'playing') {
@@ -572,10 +629,27 @@ export function boot(root: HTMLElement): GameHandle {
         yaw = next.yaw;
         pitch = next.pitch;
       }
+      const before = position;
       const desired = stepPosition(position, yaw, input.axis(), WALK_SPEED, delta);
       position = resolveMovement(position, desired, PLAYER_RADIUS, world.colliders);
+      const moved = Math.hypot(position.x - before.x, position.z - before.z);
+      if (moved > 0.0001) {
+        stepDistance += moved;
+        if (stepDistance >= 0.82) {
+          stepDistance = 0;
+          effects.play('step');
+        }
+      }
       applyCamera(camera, position, yaw, pitch, EYE_HEIGHT);
       setTarget(resolveTarget(world.raycast(camera), INTERACT_RANGE, INTERACTABLES));
+    }
+
+    effects.setListener(position.x, position.z, yaw);
+    hud.setVisible(focus.mode === 'playing');
+    hudClock += delta;
+    if (hudClock >= 0.2) {
+      hudClock = 0;
+      hud.sync(objectiveStatuses(chapterProgress()), zoneAt(position.x, position.z));
     }
 
     renderer.render(world.scene, camera);
@@ -595,41 +669,42 @@ export function boot(root: HTMLElement): GameHandle {
 
   const hasSave = loadEvidenceSave(storage) !== null || loadProgressSave(storage) !== null;
 
-  let titlePanel: PanelHandle | null = null;
-  titlePanel = showPanel({
-    title: 'THE LOST SIGNAL',
-    body: [
-      `— ${OPENING_TRANSMISSION.label} · ${OPENING_TRANSMISSION.frequency} —`,
-      ...OPENING_TRANSMISSION.transcript,
-      '',
-      `Assigned investigator: ${INVESTIGATOR_CALLSIGN}`,
-      '',
-      ...CONTROLS,
-    ],
-    hint: hasSave
-      ? 'Listen plays the signal. Continue restores the last session; New Game clears saved progress.'
-      : 'Listen plays the signal. Begin captures mouse look; Esc pauses at any time.',
-    actions: hasSave
-      ? [
-          { label: 'Continue', onSelect: requestResume },
-          { label: 'New Game', onSelect: newGame },
-          {
-            label: 'Listen',
-            onSelect: () => {
-              if (titlePanel !== null) playOpening(titlePanel);
-            },
+  function showTitle(): void {
+    focus = { mode: 'paused' };
+    input.exitLock();
+    ambience.setActive(false);
+    hidePanel();
+    hideSettingsPanel();
+    const titlePanel = showPanel({
+      title: 'THE LOST SIGNAL',
+      body: [
+        `— ${OPENING_TRANSMISSION.label} · ${OPENING_TRANSMISSION.frequency} —`,
+        ...OPENING_TRANSMISSION.transcript,
+        '',
+        `Assigned investigator: ${INVESTIGATOR_CALLSIGN}`,
+        '',
+        ...CONTROLS,
+      ],
+      hint: hasSave
+        ? 'Continue restores the last session. New Game clears saved progress.'
+        : 'Begin captures mouse look; Esc pauses at any time.',
+      actions: [
+        hasSave
+          ? { label: 'Continue', onSelect: requestResume }
+          : { label: 'Begin', onSelect: requestResume },
+        { label: 'New Game', onSelect: newGame },
+        { label: 'Settings', onSelect: () => openSettings('title') },
+        {
+          label: 'Listen',
+          onSelect: () => {
+            playOpening(titlePanel);
           },
-        ]
-      : [
-          { label: 'Begin', onSelect: requestResume },
-          {
-            label: 'Listen',
-            onSelect: () => {
-              if (titlePanel !== null) playOpening(titlePanel);
-            },
-          },
-        ],
-  });
+        },
+      ],
+    });
+  }
+
+  showTitle();
 
   return {
     dispose(): void {
@@ -638,9 +713,12 @@ export function boot(root: HTMLElement): GameHandle {
       window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', onVisibilityChange);
       canvas.removeEventListener('webglcontextlost', onContextLost);
+      root.removeEventListener('click', onUiClick);
       input.dispose();
       debug?.dispose();
+      hud.dispose();
       ambience.dispose();
+      effects.dispose();
       voice.dispose();
       hidePrompt();
       world.dispose();

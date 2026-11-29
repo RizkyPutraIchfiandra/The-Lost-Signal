@@ -14,10 +14,11 @@ const RADIUS = PLAYER_RADIUS;
 const colliders: readonly Aabb[] = collidersFor(ROOM_BOXES);
 
 const STEP = 0.1;
-const MIN_X = -6.9;
-const MAX_X = 2.9;
-const MIN_Z = -11.9;
-const MAX_Z = 9.9;
+// Covers the reception, corridor, control room and both annexes.
+const MIN_X = -8.7;
+const MAX_X = 10.1;
+const MIN_Z = -15.4;
+const MAX_Z = 12.6;
 const COLS = Math.round((MAX_X - MIN_X) / STEP) + 1;
 const ROWS = Math.round((MAX_Z - MIN_Z) / STEP) + 1;
 
@@ -102,6 +103,12 @@ describe('chapter 1 layout', () => {
     expect(nearestWalkableDistance({ x: SPAWN.x, z: SPAWN.z })).toBeLessThanOrEqual(STEP);
     expect(nearestWalkableDistance({ x: -2, z: 0 })).toBeLessThanOrEqual(0.15);
     expect(nearestWalkableDistance({ x: -2.5, z: -9 })).toBeLessThanOrEqual(0.15);
+  });
+
+  it('reaches both annexes through their doorways', () => {
+    // Deep inside each room, not just the threshold.
+    expect(nearestWalkableDistance({ x: -5.7, z: -2.1 })).toBeLessThanOrEqual(0.6);
+    expect(nearestWalkableDistance({ x: 7.4, z: -11.4 })).toBeLessThanOrEqual(0.6);
   });
 
   it('keeps every interactable within reach of a walkable spot', () => {

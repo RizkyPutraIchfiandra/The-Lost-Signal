@@ -590,3 +590,138 @@ body {
   color: #cfe3ee;
   text-align: right;
 }
+
+/* --- HUD ------------------------------------------------------------- */
+.hud {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+
+.hud--visible {
+  opacity: 1;
+}
+
+.hud__zone {
+  position: absolute;
+  top: 1.6rem;
+  left: 1.8rem;
+  margin: 0;
+  padding-left: 0.7rem;
+  font-size: 0.64rem;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: rgba(143, 179, 201, 0.85);
+  border-left: 1px solid rgba(143, 179, 201, 0.4);
+}
+
+.hud__objectives {
+  position: absolute;
+  top: 2.9rem;
+  left: 1.8rem;
+  display: grid;
+  gap: 0.3rem;
+  max-width: 21rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hud__objective {
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: rgba(216, 222, 230, 0.74);
+}
+
+.hud__objective::before {
+  content: '\25C7  ';
+  color: rgba(143, 179, 201, 0.55);
+}
+
+.hud__objective--done {
+  color: rgba(143, 179, 201, 0.42);
+  text-decoration: line-through;
+}
+
+.hud__objective--done::before {
+  content: '\25C6  ';
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.hud__toast {
+  position: absolute;
+  top: 1.7rem;
+  right: 1.8rem;
+  max-width: min(70vw, 22rem);
+  margin: 0;
+  padding: 0.55rem 0.9rem;
+  font-size: 0.68rem;
+  letter-spacing: 0.18em;
+  text-align: right;
+  color: #f1e6cf;
+  background: linear-gradient(90deg, rgba(217, 178, 106, 0), rgba(217, 178, 106, 0.14));
+  border-right: 1px solid rgba(217, 178, 106, 0.65);
+  opacity: 0;
+  transform: translateX(8px);
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+
+.hud__toast--visible {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* --- Cinematic panel treatment --------------------------------------- */
+.panel {
+  background:
+    radial-gradient(ellipse at 50% 38%, rgba(12, 18, 25, 0.9) 0%, rgba(3, 5, 8, 0.97) 72%),
+    linear-gradient(180deg, rgba(9, 14, 20, 0.9), rgba(3, 5, 8, 0.98));
+}
+
+.panel__title {
+  font-size: 1rem;
+  letter-spacing: 0.5em;
+  text-shadow: 0 0 26px rgba(143, 179, 201, 0.35);
+}
+
+.panel__title::after {
+  content: '';
+  display: block;
+  width: 3.4rem;
+  height: 1px;
+  margin: 0.7rem auto 0;
+  background: linear-gradient(90deg, transparent, rgba(217, 178, 106, 0.85), transparent);
+}
+
+.panel__button {
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.panel__button:hover {
+  color: #f4faff;
+  border-color: #cfe3ee;
+}
+
+/* --- Reticle --------------------------------------------------------- */
+.reticle::before {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  border: 1px solid rgba(216, 222, 230, 0.18);
+  border-radius: 50%;
+  transition: inset 130ms ease, border-color 130ms ease;
+}
+
+.reticle[data-targeting]::before {
+  inset: -12px;
+  border-color: rgba(217, 178, 106, 0.7);
+}
+
+.settings__mute {
+  width: min(90vw, 30rem);
+  margin: 0 0 0.6rem;
+}

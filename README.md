@@ -32,15 +32,16 @@ binary explicitly or fix `PATH` order:
 
 ## Current status
 Chapter 1 vertical slice is playable from the opening transmission to the end card: reception,
-connecting corridor and control room from one data file, three puzzles, evidence journal with
-connection board, story flags, audio logs with recorded voice and transcripts, objective tracker,
-and a callsign reveal gated on all four documented objectives.
+connecting corridor, control room, equipment bay and archive from one data file, three puzzles,
+evidence journal with connection board, story flags, audio logs with recorded voice and
+transcripts, objective tracker, and a callsign reveal gated on all four documented objectives.
 
 Working: WASD movement, mouse look under pointer lock, collision, Esc pause, Tab journal, E
 interact, fuse routing, receiver tuning, archive matching, evidence collection and linking,
-versioned evidence and chapter-progress saves, Continue/New Game on the opening screen, master
-volume and mouse sensitivity in the pause menu, procedural room tone, recorded log playback with
-transcript line highlighting, window resize, WebGL2 and context-loss fallbacks.
+versioned evidence and chapter-progress saves, Continue/New Game on the opening screen, master /
+room-tone / effects volume plus mute and mouse sensitivity in the pause menu, layered procedural
+ambience with positional one-shot effects, recorded log playback with transcript line
+highlighting, window resize, WebGL2 and context-loss fallbacks.
 
 Recorded voice: `public/audio/*.mp3` is generated from `src/content/chapter1/narrative.ts` by
 `npm run voice` (Windows speech synthesis plus ffmpeg; regeneration needs Node 23.6+ because the
@@ -48,12 +49,16 @@ script imports TypeScript directly). Nothing is downloaded. The transcripts in t
 the same information if audio is blocked or muted.
 
 Presentation: dark industrial palette with a cool key light and warm practicals, emissive
-fixtures, screens and wayfinding strips, a procedural floor grid, centred reticle that reacts to a
-valid target, and keycap-styled interaction prompts. Set dressing (waiting chairs, water cooler,
-coat rack, noticeboard, corridor services, control-room shelving and cartons) is merged per material
-so clutter does not grow the draw-call budget. Room tone ducks under recorded voice lines.
-The measured budget at 1280x720 was about 78 draw calls and 2.3k triangles in the busiest room,
-holding 60 fps on the authoring machine.
+fixtures, screens and wayfinding signs, procedural albedo/roughness/normal textures projected at a
+fixed world scale, and a centred reticle that reacts to a valid target. Rooms use 3.8 m walls,
+door jambs, ceiling ribs and dressed props (waiting area, reception counter, corridor services,
+control consoles, switchgear, archive shelving) built from the same data file. Repeated boxes are
+merged per material and cast shadows only where a light actually needs them; static shadow maps
+are baked once at start-up and every clue glows as a small bead above its surface. Room tone ducks
+under recorded voice lines, and the HUD shows the current zone, objectives and evidence toasts.
+
+The measured budget at 1280x720 is about 118 draw calls and 7.5k triangles at spawn, falling to
+about 70 calls / 4.8k triangles inside the control room, holding 60 fps on the authoring machine.
 
 Not built yet: Chapters 2–4, credits beyond the Chapter 1 end card, and any ending branch.
 Chapter 1 ends with the reveal and the end card.

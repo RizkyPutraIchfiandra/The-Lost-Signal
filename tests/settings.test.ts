@@ -24,19 +24,32 @@ describe('settings', () => {
   });
 
   it('round-trips through the serialized form', () => {
-    expect(parseSettings(serializeSettings({ volume: 0.45, sensitivity: 1.4 }))).toEqual({
-      volume: 0.45,
-      sensitivity: 1.4,
-    });
-    expect(serializeSettings({ volume: 9, sensitivity: 9 })).toBe(
-      JSON.stringify({ version: SETTINGS_SAVE_VERSION, volume: 1, sensitivity: MAX_SENSITIVITY }),
+    const settings = { volume: 0.45, ambience: 0.6, effects: 0.75, muted: false, sensitivity: 1.4 };
+    expect(parseSettings(serializeSettings(settings))).toEqual(settings);
+    expect(
+      serializeSettings({ ...settings, volume: 9, ambience: 9, effects: 9, sensitivity: 9 }),
+    ).toBe(
+      JSON.stringify({
+        version: SETTINGS_SAVE_VERSION,
+        volume: 1,
+        ambience: 1,
+        effects: 1,
+        muted: false,
+        sensitivity: MAX_SENSITIVITY,
+      }),
     );
   });
 
-  it('loads a volume-only save from before the sensitivity slider', () => {
+  it('loads a volume-only save from before the audio buses', () => {
     expect(
-      parseSettings(JSON.stringify({ version: SETTINGS_SAVE_VERSION, volume: 0.5 })),
-    ).toEqual({ volume: 0.5, sensitivity: DEFAULT_SETTINGS.sensitivity });
+      parseSettings(JSON.stringify({ version: 1, volume: 0.5 })),
+    ).toEqual({
+      volume: 0.5,
+      ambience: 0.5,
+      effects: 0.5,
+      muted: false,
+      sensitivity: DEFAULT_SETTINGS.sensitivity,
+    });
   });
 
   it('rejects malformed documents instead of guessing', () => {

@@ -93,6 +93,46 @@ export function showSettingsPanel(options: SettingsPanelOptions): void {
     },
   });
 
+  const ambience = rangeRow({
+    id: 'settings-ambience',
+    label: 'ROOM TONE',
+    min: 0,
+    max: 100,
+    step: 5,
+    value: Math.round(current.ambience * 100),
+    format: (value) => `${value}%`,
+    onInput: (value) => {
+      current = { ...current, ambience: value / 100 };
+      options.onChange(current);
+    },
+  });
+
+  const effects = rangeRow({
+    id: 'settings-effects',
+    label: 'EFFECTS',
+    min: 0,
+    max: 100,
+    step: 5,
+    value: Math.round(current.effects * 100),
+    format: (value) => `${value}%`,
+    onInput: (value) => {
+      current = { ...current, effects: value / 100 };
+      options.onChange(current);
+    },
+  });
+
+  const mute = document.createElement('button');
+  mute.type = 'button';
+  mute.className = 'panel__button settings__mute';
+  mute.setAttribute('aria-pressed', String(current.muted));
+  mute.textContent = current.muted ? 'SOUND — OFF' : 'SOUND — ON';
+  mute.addEventListener('click', () => {
+    current = { ...current, muted: !current.muted };
+    mute.setAttribute('aria-pressed', String(current.muted));
+    mute.textContent = current.muted ? 'SOUND — OFF' : 'SOUND — ON';
+    options.onChange(current);
+  });
+
   const sensitivity = rangeRow({
     id: 'settings-sensitivity',
     label: 'MOUSE SENSITIVITY',
@@ -113,7 +153,7 @@ export function showSettingsPanel(options: SettingsPanelOptions): void {
   back.textContent = 'BACK';
   back.addEventListener('click', onClose);
 
-  panel.append(title, volume, sensitivity, back);
+  panel.append(title, volume, ambience, effects, mute, sensitivity, back);
   trapFocus(panel);
   (document.getElementById('app') ?? document.body).append(panel);
   panel.querySelector<HTMLInputElement>('input')?.focus();
