@@ -57,8 +57,9 @@ merged per material and cast shadows only where a light actually needs them; sta
 are baked once at start-up and every clue glows as a small bead above its surface. Room tone ducks
 under recorded voice lines, and the HUD shows the current zone, objectives and evidence toasts.
 
-The measured budget at 1280x720 is about 118 draw calls and 7.5k triangles at spawn, falling to
-about 70 calls / 4.8k triangles inside the control room, holding 60 fps on the authoring machine.
+The measured budget at 1280x720 is about 160 draw calls and 8.3k triangles at spawn, falling to
+about 70 calls / 4.8k triangles inside the control room, holding 55-60 fps on the authoring
+machine.
 
 Not built yet: Chapters 2–4, credits beyond the Chapter 1 end card, and any ending branch.
 Chapter 1 ends with the reveal and the end card.
