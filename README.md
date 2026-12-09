@@ -1,102 +1,117 @@
-# THE LOST SIGNAL — OpenCode CLI Project Pack
+﻿# THE LOST SIGNAL
 
-A browser-based cinematic first-person 3D mystery puzzle game, developed with OpenCode CLI.
+**Some signals are never meant to be found.**
+
+A cinematic first-person mystery game that runs in the browser. You play a lone investigator entering an abandoned communications facility after receiving a transmission that should have been impossible. Restore the equipment, decode the signal, and connect the evidence before the story notices you are there.
+
+[![CI](https://github.com/RizkyPutraIchfiandra/THE_LOST_SIGNAL_OPENCODE_PACK/actions/workflows/ci.yml/badge.svg)](https://github.com/RizkyPutraIchfiandra/THE_LOST_SIGNAL_OPENCODE_PACK/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Three.js](https://img.shields.io/badge/three.js-0.187.0-black.svg?logo=three.js&logoColor=white)](https://threejs.org)
+[![Vite](https://img.shields.io/badge/vite-8.4.0-646CFF.svg?logo=vite&logoColor=white)](https://vite.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-3178C6.svg?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+
+## Overview
+
+| | |
+|---|---|
+| **Genre** | First-person exploration, environmental puzzle, narrative adventure |
+| **Platform** | Desktop browsers with WebGL2 |
+| **Mode** | Single player, chapter based |
+| **Playtime** | Chapter 1 runs 15â€“25 minutes |
+| **Status** | Chapter 1 vertical slice is playable end to end |
+
+The design pillars are investigation over combat, fair puzzles with no soft locks, environmental storytelling, restrained atmosphere, and performance first.
+
+## Features
+
+- First-person movement, mouse look, collision and interaction prompts.
+- Three distinct puzzles: fuse routing, receiver tuning, and transmission-to-archive matching.
+- Evidence journal with a connection board, story flags and objective tracker.
+- Layered procedural ambience with positional one-shot effects, plus recorded logs with synced transcripts.
+- Chapter progress and preference saves, with Continue and New Game.
+- Pause menu with master, room-tone and effects volume, mute and mouse sensitivity.
+- Accessibility: subtitles and transcripts for essential audio, keyboard-driven menus, clues never rely on colour alone.
+
+## Tech stack
+
+- **Three.js** for rendering, custom procedural textures and baked static shadows.
+- **TypeScript** in strict mode, no framework.
+- **Vite** for development and production bundling.
+- **Vitest** for the 168 unit tests that cover puzzles, saves, layout and narrative contracts.
 
 ## Getting started
-1. Extract this folder.
-2. Open a terminal in this project root.
-3. Start OpenCode (`opencode`).
-4. Select your configured DeepSeek V4.1 Flash model.
-5. Send Prompt 00 from `PROMPTS.md` before asking it to code.
-6. Review its plan. Then proceed one milestone at a time.
 
-## Local development
 Requires Node 20.19+ (tested on 24.21.0) and a browser with WebGL2.
 
-```
+```bash
 npm install
 npm run dev        # http://localhost:5173
-npm run typecheck  # tsc --noEmit, strict
-npm test           # vitest run
-npm run build      # typecheck + production bundle in dist/
-npm run preview    # serve the production build
 ```
 
-On this machine `npm` resolves to a 0-byte stub in `C:\Windows\System32`, so call the real
-binary explicitly or fix `PATH` order:
+Open `?debug=1` on the URL for frame percentiles, draw calls, triangles, current zone, power state and flags.
 
+### Scripts
+
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Development server with hot reload |
+| `npm run build` | Strict typecheck plus production bundle in `dist/` |
+| `npm run preview` | Serve the production build locally |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm test` | Vitest unit suite |
+| `npm run voice` | Regenerate recorded logs from the narrative file |
+
+### Controls
+
+| Input | Action |
+|---|---|
+| `WASD` | Move |
+| Mouse | Look |
+| `E` | Interact or listen |
+| `Tab` | Evidence journal |
+| `Esc` | Pause, or back out of settings |
+
+## Project structure
+
+```text
+src/
+  app/          boot sequence and application wiring
+  content/      chapter data: rooms, props, narrative, voice lines
+  core/         shared runtime utilities
+  rendering/    renderer, world building, textures, post effects
+  player/       movement, collision and view configuration
+  interaction/  interactable registry and prompts
+  puzzles/      fuse routing, tuning, archive matching
+  evidence/     journal, connection board and progress
+  audio/        buses, ambience and effects
+  persistence/  versioned save data
+  ui/           HUD, journal and settings panels
+tests/          168 unit tests across 17 files
+docs/           requirements, architecture, story bible, quality checklists
 ```
-& "C:\Program Files\nodejs\npm.cmd" install
-& "C:\Program Files\nodejs\npm.cmd" run dev
-```
 
-## Current status
-Chapter 1 vertical slice is playable from the opening transmission to the end card: reception,
-connecting corridor, control room, equipment bay and archive from one data file, three puzzles,
-evidence journal with connection board, story flags, audio logs with recorded voice and
-transcripts, objective tracker, and a callsign reveal gated on all four documented objectives.
+## Status and roadmap
 
-Working: WASD movement, mouse look under pointer lock, collision, Esc pause, Tab journal, E
-interact, fuse routing, receiver tuning, archive matching, evidence collection and linking,
-versioned evidence and chapter-progress saves, Continue/New Game on the opening screen, master /
-room-tone / effects volume plus mute and mouse sensitivity in the pause menu, layered procedural
-ambience with positional one-shot effects, recorded log playback with transcript line
-highlighting, window resize, WebGL2 and context-loss fallbacks.
+Chapter 1 is complete: reception, connecting corridor, control room, equipment bay and archive from a single data file, ending with the callsign reveal and end card.
 
-Recorded voice: `public/audio/*.mp3` is generated from `src/content/chapter1/narrative.ts` by
-`npm run voice` (Windows speech synthesis plus ffmpeg; regeneration needs Node 23.6+ because the
-script imports TypeScript directly). Nothing is downloaded. The transcripts in the panels carry
-the same information if audio is blocked or muted.
+Not built yet: Chapters 2â€“4 and any ending branch.
 
-Presentation: dark industrial palette with a cool key light and warm practicals, emissive
-fixtures, screens and wayfinding signs, procedural albedo/roughness/normal textures projected at a
-fixed world scale, and a centred reticle that reacts to a valid target. Rooms use 3.8 m walls,
-door jambs, ceiling ribs and dressed props (waiting area, reception counter, corridor services,
-control consoles, switchgear, archive shelving) built from the same data file. Repeated boxes are
-merged per material and cast shadows only where a light actually needs them; static shadow maps
-are baked once at start-up and every clue glows as a small bead above its surface. Room tone ducks
-under recorded voice lines, and the HUD shows the current zone, objectives and evidence toasts.
+The measured budget at 1280Ã—720 is about 160 draw calls and 8.3k triangles at spawn, dropping to about 70 calls and 4.8k triangles inside the control room, holding 55â€“60 fps on the authoring machine.
 
-The measured budget at 1280x720 is about 160 draw calls and 8.3k triangles at spawn, falling to
-about 70 calls / 4.8k triangles inside the control room, holding 55-60 fps on the authoring
-machine.
+## Known limitations
 
-Not built yet: Chapters 2–4, credits beyond the Chapter 1 end card, and any ending branch.
-Chapter 1 ends with the reveal and the end card.
+- If the browser refuses pointer lock, the game returns to PAUSED with a note. Click Resume again.
+- Saves are per browser profile. Clearing site data removes them.
+- No camera shake or head bob, so there is no reduced-shake toggle.
 
-Controls: `WASD` move, mouse look, `E` interact or listen, `Tab` journal, `Esc` pause or back
-out of settings. Add `?debug=1` for frame percentiles, draw calls, triangles, mode, zone,
-position, power, evidence count and flags.
+## Documentation
 
-Manual check: `docs/quality/PLAYTEST_CHECKLIST.md`.
+- [`docs/requirements/MVP_REQUIREMENTS.md`](docs/requirements/MVP_REQUIREMENTS.md) â€” feature requirements and acceptance criteria
+- [`docs/architecture/TECHNICAL_DESIGN.md`](docs/architecture/TECHNICAL_DESIGN.md) â€” system design and module contracts
+- [`docs/story/STORY_BIBLE.md`](docs/story/STORY_BIBLE.md) â€” narrative outline and story rules
+- [`docs/quality/PLAYTEST_CHECKLIST.md`](docs/quality/PLAYTEST_CHECKLIST.md) â€” manual playtest checklist
+- [`ASSET_CREDITS.md`](ASSET_CREDITS.md) â€” model and texture attribution
 
-Known limitation: if the browser refuses pointer lock, the game returns to PAUSED with a note;
-click Resume again. Saves are per browser profile. New Game on the opening screen clears chapter
-progress but keeps the volume preference, and clearing site data removes everything. The camera has
-no shake or head bob, so there is no reduced-shake toggle.
+## License
 
-## Project quality strategy
-This pack is designed to improve output quality across models by requiring:
-- explicit project instructions (`AGENTS.md`)
-- small milestones and plans
-- requirements and acceptance criteria
-- modular architecture
-- typechecking, tests, build, and browser checks
-- independent code review
-- no claims of test success without actual command output
-
-No prompt guarantees Claude/Astra-level results from any model. This workflow helps reduce avoidable errors and improves consistency.
-
-## Files
-- `PROJECT_BRIEF.md`: concept, creative direction, scope
-- `AGENTS.md`: persistent instructions for OpenCode
-- `PROMPTS.md`: staged prompts to copy into OpenCode
-- `MODEL_WORKFLOW.md`: model and quality workflow
-- `docs/requirements/`: feature requirements
-- `docs/architecture/`: architecture and system design
-- `docs/story/`: narrative outline and story rules
-- `docs/quality/`: acceptance checklist
-- `opencode.json`: minimal project configuration template
-
-## Scope guard
-The MVP is Chapter 1 only: compact environment, first-person movement, interactions, three puzzles, evidence journal/connection, narrative reveal, settings, persistence, and a playable browser build. Chapters 2–4 are outlined but not built until MVP is stable.
+Released under the [MIT License](LICENSE).
