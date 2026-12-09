@@ -10,6 +10,10 @@ A cinematic first-person mystery game that runs in the browser. You play a lone 
 [![Vite](https://img.shields.io/badge/vite-8.4.0-646CFF.svg?logo=vite&logoColor=white)](https://vite.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-3178C6.svg?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 
+## Play it now
+
+**[the-lost-signal.vercel.app](https://the-lost-signal.vercel.app)** — no install required, desktop browser with WebGL2.
+
 ## Overview
 
 | | |
