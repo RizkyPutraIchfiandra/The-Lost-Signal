@@ -1,70 +1,108 @@
-﻿<p align="center">
-  <img src="docs/media/banner.svg" alt="The Lost Signal — a first-person mystery in an abandoned communications facility" width="100%">
-</p>
+﻿<div align="center">
 
-<p align="center">
-  <a href="https://the-lost-signal.vercel.app"><img src="https://img.shields.io/badge/%E2%96%B6_PLAY_NOW-in_browser-ffb347?style=for-the-badge&labelColor=1a1a1a" alt="Play in browser"></a>
-</p>
+<img src="docs/media/banner.svg" alt="The Lost Signal — a first-person mystery in an abandoned communications facility" width="100%" />
 
-<p align="center">
-  <a href="https://github.com/RizkyPutraIchfiandra/the-lost-signal/actions/workflows/ci.yml"><img src="https://github.com/RizkyPutraIchfiandra/the-lost-signal/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/tests-168_passing-2f6f57?style=flat-square&labelColor=161a1c" alt="Tests">
-  <img src="https://img.shields.io/badge/license-MIT-ffb347?style=flat-square&labelColor=161a1c" alt="License">
-  <img src="https://img.shields.io/badge/three.js-0.187-000000?style=flat-square&labelColor=161a1c&logo=three.js&logoColor=white" alt="Three.js">
-  <img src="https://img.shields.io/badge/vite-8.4-646CFF?style=flat-square&labelColor=161a1c&logo=vite&logoColor=white" alt="Vite">
-  <img src="https://img.shields.io/badge/TypeScript-7.0-3178C6?style=flat-square&labelColor=161a1c&logo=typescript&logoColor=white" alt="TypeScript">
-</p>
+<br />
 
-<p align="center">
-  <sub><b>A cinematic first-person mystery for the browser.</b><br>
-  Restore the equipment, decode the transmission, and connect the evidence<br>
-  before the story notices you are there.</sub>
-</p>
+<img src="docs/media/logo.svg" alt="The Lost Signal icon" width="96" />
+
+# The Lost Signal
+
+**Some signals are never meant to be found.**
+
+A cinematic first-person mystery for the browser. Walk into an abandoned communications facility, restore its equipment, decode the transmission, and connect the evidence before the story notices you are there.
+
+![CI](https://github.com/RizkyPutraIchfiandra/The-Lost-Signal/actions/workflows/ci.yml/badge.svg)
+![Tests](https://img.shields.io/badge/Tests-168%20passing-2f6f57?logo=vitest&logoColor=white)
+![Three.js](https://img.shields.io/badge/Three.js-0.187-000000?logo=three.js&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-FFD600)
+
+<br />
+
+### [▶ Play in browser](https://the-lost-signal.vercel.app)
+
+Desktop browser with WebGL2. No install, no account.
+
+</div>
 
 ---
 
-## The hook
+## What you can do
 
-A lone investigator walks into an abandoned communications facility after receiving a radio transmission that should have been impossible. The building is officially decommissioned. The equipment is dead. And yet the signal repeats, carrying a short sequence of numbers and a phrase addressed to you.
+- **Explore a dead station:** reception, connecting corridor, control room, equipment bay and archive, all built from one chapter data file.
+- **Restore the power:** trace a live path through the switchgear to bring the facility back online.
+- **Tune the receiver:** find the correct frequency and pull the carrier out of the noise.
+- **Match the evidence:** compare a captured header against the station's own archive log and connect the record.
+- **Keep an investigation journal:** every clue lands on a connection board with story flags and a running objective tracker.
+- **Listen to the logs:** recorded voice lines play with synced transcript highlighting, and the room tone ducks underneath them.
+- **Pick up where you left off:** chapter progress and preferences save per browser profile, with Continue and New Game.
+- **Tune the room:** master, room-tone and effects volume, mute, and mouse sensitivity in the pause menu.
+- **See how it runs:** add `?debug=1` for frame percentiles, draw calls, triangles, current zone, power state and flags.
 
-Inside, staff records describe a station that studied anomalous transmissions. The final recordings contradict the official closure report.
+## Screens
 
-> **Chapter 1 is playable end to end** — reception, corridor, control room, equipment bay and archive, closed by a reveal that uses your callsign.
+<table>
+  <tr>
+    <td width="50%"><img src="docs/media/shot-title.png" alt="Opening screen with the incoming transmission and controls" /></td>
+    <td width="50%"><img src="docs/media/shot-gameplay.png" alt="Reception area with the objective tracker and interaction reticle" /></td>
+  </tr>
+  <tr>
+    <td><b>Opening transmission</b><br />Callsign assignment, controls and the first story beat before you move.</td>
+    <td><b>Reception</b><br />Objective tracker, interaction reticle and the dressed waiting area.</td>
+  </tr>
+</table>
 
-## What you actually do
+## Built with
 
-You do not shoot anything. You observe, deduce and experiment.
+| Technology | What it does here |
+| --- | --- |
+| [Three.js](https://threejs.org) 0.187 | Rendering, the custom world builder, and the static shadow maps baked once at start-up. |
+| [TypeScript](https://www.typescriptlang.org) 7 | Strict-mode game code with no UI framework in the way. |
+| [Vite](https://vite.dev) 8 | Development server and the production bundle in `dist/`. |
+| Procedural materials | Albedo, roughness and normal maps generated at a fixed world scale instead of shipped textures. |
+| Web Audio | Layered ambience, positional one-shot effects, and a room-tone bus that ducks under voice. |
+| [Vitest](https://vitest.dev) 5 | 168 unit tests across 17 files covering puzzles, saves, layout and narrative contracts. |
+| [Vercel](https://vercel.com) | Production build and hosting, redeployed on every push to `main`. |
 
-| Puzzle | What it asks |
-|:--|:--|
-| **Fuse routing** | Restore limited power by tracing a live path through the switchgear |
-| **Receiver tuning** | Bring a dead receiver back into range on the correct frequency |
-| **Archive matching** | Match a captured transmission against the station's log archive |
+## Getting started
 
-Every clue is discoverable, every failure gives feedback, and there are no soft locks.
+### Prerequisites
 
-## Features
+- Node.js 20.19 or newer (tested on 24.21.0)
+- A desktop browser with WebGL2
 
-| Area | Detail |
-|:--|:--|
-| **Movement** | First-person walk and mouse look under pointer lock, collision, centred reticle that reacts to valid targets |
-| **Investigation** | Evidence journal with a connection board, story flags, objective tracker |
-| **Narrative** | Audio logs with synced transcript highlighting, room tone that ducks under recorded voice |
-| **Atmosphere** | Layered procedural ambience, positional one-shot effects, emissive fixtures, projected procedural textures |
-| **Persistence** | Versioned chapter-progress and preference saves, Continue / New Game |
-| **Settings** | Master, room-tone and effects volume, mute, mouse sensitivity |
-| **Accessibility** | Full transcripts for essential audio, keyboard-driven menus, clues never rely on colour alone |
-| **Diagnostics** | `?debug=1` shows frame percentiles, draw calls, triangles, zone, power and flags |
+### 1. Install
 
-## Tech stack
+```bash
+npm install
+```
 
-| Layer | Choice |
-|:--|:--|
-| Rendering | **Three.js** 0.187 — custom world builder, procedural albedo/roughness/normal textures, baked static shadows |
-| Language | **TypeScript** in strict mode, no UI framework |
-| Build | **Vite** 8 |
-| Tests | **Vitest** 5 — 168 unit tests across 17 files |
-| Deploy | **Vercel**, production build from `main` on every push |
+### 2. Run it
+
+```bash
+npm run dev        # http://localhost:5173
+```
+
+Open `http://localhost:5173/?debug=1` to watch the runtime budget while you play.
+
+### 3. Build a production bundle
+
+```bash
+npm run build      # strict typecheck, then vite build into dist/
+npm run preview    # serve that bundle locally
+```
+
+### Controls
+
+| Input | Action |
+| --- | --- |
+| `WASD` | Move |
+| Mouse | Look |
+| `E` | Interact or listen |
+| `Tab` | Evidence journal |
+| `Esc` | Pause, or back out of settings |
 
 ## Architecture
 
@@ -83,84 +121,81 @@ flowchart TD
 ```
 
 ```text
-src/
-├── app/          boot sequence, capability checks, frame loop
-├── content/      the single chapter data file: rooms, props, narrative, voice
-├── rendering/    renderer, world builder, procedural textures, post effects
-├── player/       movement, collision, view configuration
-├── interaction/  interactable registry and prompts
-├── puzzles/      fuse routing, receiver tuning, archive matching
-├── evidence/     journal, connection board, progress
-├── audio/        buses, ambience, one-shot effects
-├── persistence/  versioned save data
-└── ui/           HUD, journal and settings panels
+.
+├── index.html                   Vite entry
+├── src/
+│   ├── app/                     boot sequence, capability checks, frame loop
+│   ├── content/chapter1/        the single chapter data file: rooms, props, narrative
+│   ├── rendering/               renderer, world builder, procedural textures, postfx
+│   ├── player/                  movement, collision, view configuration
+│   ├── interaction/             interactable registry and prompts
+│   ├── puzzles/                 fuse routing, receiver tuning, archive matching
+│   ├── evidence/                journal, connection board, progress
+│   ├── audio/                   buses, ambience, one-shot effects
+│   ├── persistence/             versioned save data
+│   ├── ui/                      HUD, journal and settings panels
+│   └── styles/                  base palette and layout
+├── tests/                       168 unit tests across 17 files
+├── docs/                        requirements, architecture, story, quality, media
+└── scripts/                     asset fetch and voice generation
 ```
-
-## Getting started
-
-```bash
-npm install
-npm run dev        # http://localhost:5173
-```
-
-Requires **Node 20.19+** (tested on 24.21.0) and a desktop browser with **WebGL2**.
-
-| Command | Purpose |
-|:--|:--|
-| `npm run dev` | Development server with hot reload |
-| `npm run build` | Strict typecheck and production bundle in `dist/` |
-| `npm run preview` | Serve the production build locally |
-| `npm run typecheck` | `tsc --noEmit` |
-| `npm test` | Vitest unit suite |
-| `npm run voice` | Regenerate recorded logs from the narrative file |
-
-## Controls
-
-| Input | Action |
-|:--|:--|
-| `WASD` | Move |
-| Mouse | Look |
-| `E` | Interact or listen |
-| `Tab` | Evidence journal |
-| `Esc` | Pause, or back out of settings |
 
 ## Performance
 
 Measured at 1280×720 on the authoring machine:
 
 | Scene | Draw calls | Triangles | Frame rate |
-|:--|--:|--:|--:|
+| --- | --: | --: | --: |
 | Spawn | ~160 | ~8.3k | 55–60 fps |
 | Control room | ~70 | ~4.8k | 55–60 fps |
 
-Repeated boxes are merged per material, shadows are limited to lights that need them, and static shadow maps are baked once at start-up.
+Repeated boxes are merged per material, shadows are limited to the lights that need them, and every static shadow map is baked once at start-up. Clues glow as a small bead above their surface instead of adding another light.
+
+## Testing
+
+The suite covers the puzzle rules, save versioning, collision, layout and narrative contracts, so a broken clue chain fails a test instead of a playtest.
+
+```bash
+npm run typecheck   # tsc --noEmit, strict
+npm test            # vitest run
+npm run build       # typecheck + production bundle
+```
+
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run build` | Strict typecheck and production bundle into `dist/` |
+| `npm run preview` | Serve the production bundle |
+| `npm run typecheck` | Type check only |
+| `npm test` | Run the Vitest unit suite |
+| `npm run voice` | Regenerate the recorded logs from the narrative file |
 
 ## Roadmap
 
-- [x] **Chapter 1 — The Arrival** — reception, corridor, control room, equipment bay, archive, callsign reveal
-- [ ] **Chapter 2 — The Frequency** — waveform, timestamp and frequency puzzles
-- [ ] **Chapter 3 — The Echo** — staff quarters and the sealed research room
-- [ ] **Chapter 4 — The Source** — transmitter chamber and ending branches
+- [x] **Chapter 1 — The Arrival:** reception, corridor, control room, equipment bay, archive, callsign reveal
+- [ ] **Chapter 2 — The Frequency:** waveform, timestamp and frequency puzzles
+- [ ] **Chapter 3 — The Echo:** staff quarters and the sealed research room
+- [ ] **Chapter 4 — The Source:** transmitter chamber and ending branches
 
 ## Known limitations
 
-- If the browser refuses pointer lock, the game returns to `PAUSED` with a note — click Resume again.
-- Saves are per browser profile; clearing site data removes them.
-- No camera shake or head bob, so there is no reduced-shake toggle.
+- If the browser refuses pointer lock, the game returns to `PAUSED` with a note. Click Resume again.
+- Saves are per browser profile, so clearing site data removes them.
+- There is no camera shake or head bob, so there is no reduced-shake toggle.
 
 ## Documentation
 
 | Document | Contents |
-|:--|:--|
+| --- | --- |
 | [`docs/requirements/MVP_REQUIREMENTS.md`](docs/requirements/MVP_REQUIREMENTS.md) | Feature requirements and acceptance criteria |
 | [`docs/architecture/TECHNICAL_DESIGN.md`](docs/architecture/TECHNICAL_DESIGN.md) | System design and module contracts |
 | [`docs/story/STORY_BIBLE.md`](docs/story/STORY_BIBLE.md) | Narrative outline and story rules |
 | [`docs/quality/PLAYTEST_CHECKLIST.md`](docs/quality/PLAYTEST_CHECKLIST.md) | Manual playtest checklist |
 
-## Assets and license
+Model and texture attribution lives in [`ASSET_CREDITS.md`](ASSET_CREDITS.md).
 
-Third-party models and textures, with attribution, are listed in [`ASSET_CREDITS.md`](ASSET_CREDITS.md).
+## License
 
-Code is released under the [MIT License](LICENSE).
-
-<p align="center"><sub>Some signals are never meant to be found.</sub></p>
+[MIT](LICENSE)
