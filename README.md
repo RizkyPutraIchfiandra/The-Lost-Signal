@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/RizkyPutraIchfiandra/THE_LOST_SIGNAL_OPENCODE_PACK/actions/workflows/ci.yml"><img src="https://github.com/RizkyPutraIchfiandra/THE_LOST_SIGNAL_OPENCODE_PACK/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/RizkyPutraIchfiandra/the-lost-signal/actions/workflows/ci.yml"><img src="https://github.com/RizkyPutraIchfiandra/the-lost-signal/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/tests-168_passing-2f6f57?style=flat-square&labelColor=161a1c" alt="Tests">
   <img src="https://img.shields.io/badge/license-MIT-ffb347?style=flat-square&labelColor=161a1c" alt="License">
   <img src="https://img.shields.io/badge/three.js-0.187-000000?style=flat-square&labelColor=161a1c&logo=three.js&logoColor=white" alt="Three.js">
