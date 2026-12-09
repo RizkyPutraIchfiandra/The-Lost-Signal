@@ -95,7 +95,7 @@ export function showSettingsPanel(options: SettingsPanelOptions): void {
 
   const ambience = rangeRow({
     id: 'settings-ambience',
-    label: 'ROOM TONE',
+    label: 'MUSIC & ROOM TONE',
     min: 0,
     max: 100,
     step: 5,

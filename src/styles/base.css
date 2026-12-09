@@ -32,15 +32,8 @@ body {
   height: 100%;
 }
 
-/* Cinematic edge falloff; it must never intercept the pointer. */
-#app::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background: radial-gradient(ellipse at 50% 50%, transparent 52%, rgba(2, 4, 7, 0.4) 100%);
-}
+/* Edge falloff now lives in the post-processing grade (rendering/postfx.ts);
+   a second CSS vignette on top crushed the corners to black. */
 
 .status {
   position: absolute;
@@ -724,4 +717,105 @@ body {
 .settings__mute {
   width: min(90vw, 30rem);
   margin: 0 0 0.6rem;
+}
+
+/* --- Signal-monitor finish ------------------------------------------- */
+/* Faint scanlines and a slow sweep make every menu read as an old monitor. */
+.panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(0deg, rgba(143, 179, 201, 0.035) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, transparent 0%, rgba(143, 179, 201, 0.06) 50%, transparent 100%);
+  background-size: 100% 100%, 100% 30%;
+  background-repeat: repeat, no-repeat;
+  animation: monitor-sweep 7s linear infinite;
+}
+
+@keyframes monitor-sweep {
+  from {
+    background-position: 0 0, 0 -30%;
+  }
+  to {
+    background-position: 0 0, 0 130%;
+  }
+}
+
+.panel > * {
+  position: relative;
+}
+
+.panel__title {
+  font-size: clamp(1rem, 2.4vw, 1.6rem);
+  color: #cfe3ee;
+  text-shadow:
+    0 0 18px rgba(143, 179, 201, 0.55),
+    0 0 42px rgba(143, 179, 201, 0.25);
+  animation: title-flicker 6s steps(1) infinite;
+}
+
+@keyframes title-flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  92% {
+    opacity: 1;
+  }
+  93% {
+    opacity: 0.55;
+  }
+  94% {
+    opacity: 1;
+  }
+  96% {
+    opacity: 0.8;
+  }
+}
+
+.panel__button {
+  position: relative;
+  background: linear-gradient(180deg, rgba(143, 179, 201, 0.1), rgba(143, 179, 201, 0.02));
+  border-color: rgba(143, 179, 201, 0.55);
+  border-radius: 2px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 0 0 rgba(143, 179, 201, 0);
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    border-color 140ms ease,
+    box-shadow 160ms ease;
+}
+
+.panel__button:hover,
+.panel__button:focus-visible {
+  background: linear-gradient(180deg, rgba(143, 179, 201, 0.22), rgba(143, 179, 201, 0.06));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 18px rgba(143, 179, 201, 0.22);
+}
+
+.prompt {
+  background: rgba(6, 10, 14, 0.62);
+  border-color: rgba(217, 178, 106, 0.45);
+  border-radius: 3px;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+}
+
+.prompt__key {
+  color: #f1e6cf;
+  background: rgba(217, 178, 106, 0.16);
+  border-color: rgba(217, 178, 106, 0.6);
+}
+
+.hud__zone,
+.hud__objective {
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel::before,
+  .panel__title {
+    animation: none;
+  }
 }

@@ -3,6 +3,8 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Aabb } from '../core/geometry';
 import type { RayPick } from '../interaction/targeting';
+import { PROPS, propColliders } from '../content/chapter1/props';
+import { createPropLayer } from './models';
 import {
   ACCENT_COLOR,
   FLOOR,
@@ -25,6 +27,8 @@ export interface World {
   readonly scene: THREE.Scene;
   readonly colliders: readonly Aabb[];
   readonly spawn: { readonly x: number; readonly z: number; readonly yaw: number };
+  /** Resolves when the real-world prop models are placed. */
+  readonly ready: Promise<void>;
   /** Nearest-first hits along the camera's centre ray, as plain data. */
   raycast(camera: THREE.Camera): readonly RayPick[];
   /** Facility power. Powered fixtures are dim until the fuse puzzle is done. */
@@ -86,7 +90,8 @@ function buildGeometry(spec: BoxSpec): THREE.BufferGeometry {
       : new THREE.BoxGeometry(spec.width, spec.height, spec.depth);
 
   if (spec.shape === 'cylinder') cylinderUv(geometry, spec);
-  else projectUv(geometry);
+  // Pictures and screens show one whole image per face, not a 2.2 m tile.
+  else if (spec.surface !== 'painting' && spec.surface !== 'screen') projectUv(geometry);
 
   geometry.rotateX(spec.rotationX ?? 0);
   geometry.rotateZ(spec.rotationZ ?? 0);
@@ -103,7 +108,8 @@ function buildGeometry(spec: BoxSpec): THREE.BufferGeometry {
 export function createWorld(options: WorldOptions = {}): World {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x05070a);
-  scene.fog = new THREE.Fog(0x070b10, 16, 52);
+  // Exponential haze reads as dusty air instead of a hard far wall.
+  scene.fog = new THREE.FogExp2(0x0a1016, 0.042);
 
   const geometries: THREE.BufferGeometry[] = [];
   const materials: THREE.Material[] = [];
@@ -114,7 +120,9 @@ export function createWorld(options: WorldOptions = {}): World {
     { geometries: THREE.BufferGeometry[]; material: THREE.MeshStandardMaterial }
   >();
 
-  function surfaceTextures(kind: SurfaceKind): SurfaceTextures | null {
+  function surfaceTextures(requested: SurfaceKind): SurfaceTextures | null {
+    // Every wall shares one wallpaper texture so no section looks different.
+    const kind: SurfaceKind = requested === 'wallDark' ? 'wall' : requested;
     if (surfaces.has(kind)) return surfaces.get(kind) ?? null;
     const created = createSurfaceTextures(kind);
     surfaces.set(kind, created);
@@ -124,7 +132,7 @@ export function createWorld(options: WorldOptions = {}): World {
   function createBoxMaterial(spec: BoxSpec): THREE.MeshStandardMaterial {
     const textures = spec.surface === undefined ? null : surfaceTextures(spec.surface);
     const material = new THREE.MeshStandardMaterial({
-      color: textures === null ? spec.color : 0xffffff,
+      color: textures === null ? spec.color : textures.tint,
       roughness: spec.roughness ?? 0.7,
       metalness: spec.metalness ?? 0.12,
       ...(textures === null
@@ -140,6 +148,8 @@ export function createWorld(options: WorldOptions = {}): World {
         : {
             emissive: spec.emissive,
             emissiveIntensity: spec.emissiveIntensity ?? 0.55,
+            // A lit screen glows with its picture, not one flat colour.
+            ...(textures === null ? {} : { emissiveMap: textures.map }),
           }),
     });
     return material;
@@ -148,7 +158,7 @@ export function createWorld(options: WorldOptions = {}): World {
   const floorGeometry = new THREE.PlaneGeometry(FLOOR.width, FLOOR.depth);
   const floorTextures = surfaceTextures('floor');
   const floorMaterial = new THREE.MeshStandardMaterial({
-    color: floorTextures === null ? FLOOR_COLOR : 0x9aa4ad,
+    color: floorTextures === null ? FLOOR_COLOR : floorTextures.tint,
     map: floorTextures?.map ?? null,
     roughnessMap: floorTextures?.roughnessMap ?? null,
     normalMap: floorTextures?.normalMap ?? null,
@@ -294,6 +304,60 @@ export function createWorld(options: WorldOptions = {}): World {
     }
   }
 
+  // Floating dust: catches the lights and gives the air volume. Positions are
+  // updated in place each frame, so there is no per-frame allocation.
+  const DUST_COUNT = 300;
+  const dustBase = new Float32Array(DUST_COUNT * 3);
+  const dustPositions = new Float32Array(DUST_COUNT * 3);
+  const dustRandom = (() => {
+    let seed = 1337;
+    return (): number => {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    };
+  })();
+  for (let index = 0; index < DUST_COUNT; index += 1) {
+    dustBase[index * 3] = FLOOR.x + (dustRandom() - 0.5) * FLOOR.width;
+    dustBase[index * 3 + 1] = 0.2 + dustRandom() * 3.4;
+    dustBase[index * 3 + 2] = FLOOR.z + (dustRandom() - 0.5) * FLOOR.depth;
+  }
+  dustPositions.set(dustBase);
+  const dustGeometry = new THREE.BufferGeometry();
+  dustGeometry.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
+  let dustSprite: THREE.CanvasTexture | null = null;
+  if (typeof document !== 'undefined') {
+    const spriteCanvas = document.createElement('canvas');
+    spriteCanvas.width = 32;
+    spriteCanvas.height = 32;
+    const sctx = spriteCanvas.getContext('2d');
+    if (sctx !== null) {
+      const gradient = sctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+      gradient.addColorStop(0, 'rgba(255,255,255,1)');
+      gradient.addColorStop(0.4, 'rgba(255,255,255,0.35)');
+      gradient.addColorStop(1, 'rgba(255,255,255,0)');
+      sctx.fillStyle = gradient;
+      sctx.fillRect(0, 0, 32, 32);
+      dustSprite = new THREE.CanvasTexture(spriteCanvas);
+    }
+  }
+  const dustMaterial = new THREE.PointsMaterial({
+    color: 0xb9c4cc,
+    size: 0.035,
+    map: dustSprite,
+    transparent: true,
+    opacity: 0.32,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    sizeAttenuation: true,
+  });
+  const dust = new THREE.Points(dustGeometry, dustMaterial);
+  dust.frustumCulled = false;
+  // Never a raycast target: interaction must ignore the air.
+  dust.raycast = (): void => undefined;
+  scene.add(dust);
+  geometries.push(dustGeometry);
+  materials.push(dustMaterial);
+
   let envTexture: THREE.Texture | null = null;
   if (options.renderer !== undefined) {
     const pmrem = new THREE.PMREMGenerator(options.renderer);
@@ -312,6 +376,21 @@ export function createWorld(options: WorldOptions = {}): World {
   // (tests, and the first targeting pass).
   scene.updateMatrixWorld(true);
 
+  // Interaction rays see walls, fixtures and clue proxies, not loose props:
+  // a recorder model sitting on its clue must not hide the prompt.
+  const raycastTargets = [...scene.children];
+
+  const props = createPropLayer(options.renderer === undefined ? [] : PROPS);
+  scene.add(props.group);
+  const ready = props.ready.then(() => {
+    // Props never move: skip recomputing hundreds of matrices every frame.
+    props.group.traverse((child) => {
+      child.matrixAutoUpdate = false;
+    });
+    // Static shadows were baked before the models existed.
+    if (options.renderer !== undefined) options.renderer.shadowMap.needsUpdate = true;
+  });
+
   const raycaster = new THREE.Raycaster();
   const screenCentre = new THREE.Vector2(0, 0);
   let highlight: string | null = null;
@@ -328,7 +407,8 @@ export function createWorld(options: WorldOptions = {}): World {
 
   return {
     scene,
-    colliders: collidersFor(ROOM_BOXES),
+    colliders: [...collidersFor(ROOM_BOXES), ...propColliders()],
+    ready,
     spawn: { x: SPAWN.x, z: SPAWN.z, yaw: SPAWN.yaw },
     setPowered,
     setHighlight(id: string | null): void {
@@ -351,6 +431,14 @@ export function createWorld(options: WorldOptions = {}): World {
         const active = marker.highlighted ? marker.base * 2.4 : marker.base;
         marker.material.emissiveIntensity = active + pulse + flash;
       }
+      for (let index = 0; index < DUST_COUNT; index += 1) {
+        const i3 = index * 3;
+        const phase = index * 0.37;
+        dustPositions[i3] = (dustBase[i3] ?? 0) + Math.sin(elapsed * 0.11 + phase) * 0.35;
+        dustPositions[i3 + 1] = (dustBase[i3 + 1] ?? 0) + Math.sin(elapsed * 0.07 + phase * 1.3) * 0.25;
+        dustPositions[i3 + 2] = (dustBase[i3 + 2] ?? 0) + Math.cos(elapsed * 0.09 + phase * 0.7) * 0.35;
+      }
+      dustGeometry.attributes['position']!.needsUpdate = true;
       for (const { light, full, seed } of flickerLights) {
         const noise = Math.sin(elapsed * 11 + seed) * Math.sin(elapsed * 3.3 + seed * 2);
         light.intensity = full * (noise > -0.55 ? 1 : 0.35);
@@ -361,12 +449,13 @@ export function createWorld(options: WorldOptions = {}): World {
       // this the ray would trail the camera by one frame.
       camera.updateMatrixWorld();
       raycaster.setFromCamera(screenCentre, camera);
-      return raycaster.intersectObjects(scene.children, true).map((hit) => ({
+      return raycaster.intersectObjects(raycastTargets, true).map((hit) => ({
         interactableId: interactableIdOf(hit.object),
         distance: hit.distance,
       }));
     },
     dispose(): void {
+      props.dispose();
       for (const mesh of meshes) scene.remove(mesh);
       for (const geometry of geometries) geometry.dispose();
       for (const material of materials) material.dispose();
@@ -376,6 +465,8 @@ export function createWorld(options: WorldOptions = {}): World {
         textures?.normalMap.dispose();
       }
       envTexture?.dispose();
+      dustSprite?.dispose();
+      scene.remove(dust);
       scene.environment = null;
     },
   };

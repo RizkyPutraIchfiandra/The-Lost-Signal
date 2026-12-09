@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { detectWebGL2 } from './capabilities';
 import { createAmbience } from '../audio/ambience';
 import { createEffects } from '../audio/effects';
+import { createMusic } from '../audio/music';
 import {
   INTERACTABLES,
   zoneAt,
@@ -55,6 +56,7 @@ import {
 import { applyCamera, createCamera } from '../rendering/camera';
 import { createRenderer } from '../rendering/renderer';
 import { createWorld } from '../rendering/world';
+import { createPostFx } from '../rendering/postfx';
 import { hideArchivePanel, showArchivePanel } from '../ui/archivePanel';
 import { hideFusePanel, showFusePanel } from '../ui/fusePanel';
 import { hideJournalPanel, showJournalPanel } from '../ui/journalPanel';
@@ -123,8 +125,10 @@ export function boot(root: HTMLElement): GameHandle {
 
   const world = createWorld({ renderer });
   const camera = createCamera();
+  const postFx = createPostFx(renderer, world.scene, camera);
   const ambience = createAmbience();
   const effects = createEffects();
+  const music = createMusic();
   const voice = createVoice();
   const hud = createHud(root);
   let settings = loadSettings(storage) ?? DEFAULT_SETTINGS;
@@ -133,6 +137,7 @@ export function boot(root: HTMLElement): GameHandle {
     const master = next.muted ? 0 : next.volume;
     ambience.setVolume(master * next.ambience);
     effects.setVolume(master * next.effects);
+    music.setVolume(master * next.ambience);
     voice.setVolume(master);
   }
   applyAudio(settings);
@@ -153,7 +158,7 @@ export function boot(root: HTMLElement): GameHandle {
     for (const id of state.evidence) {
       if (filedEvidence.has(id)) continue;
       filedEvidence.add(id);
-      hud.toast(`EVIDENCE FILED — ${evidenceById(id)?.title ?? id}`);
+      notify(`EVIDENCE FILED — ${evidenceById(id)?.title ?? id}`);
       effects.play('paper');
     }
   });
@@ -175,6 +180,13 @@ export function boot(root: HTMLElement): GameHandle {
   let elapsed = 0;
   let stepDistance = 0;
   let hudClock = 0;
+  let objectivesDone = -1;
+
+  /** Every corner toast gets the same chime. */
+  function notify(text: string): void {
+    hud.toast(text);
+    effects.play('notify');
+  }
 
   function persistProgress(): void {
     saveProgressSave(storage, {
@@ -201,7 +213,7 @@ export function boot(root: HTMLElement): GameHandle {
     world.setPowered(true);
     lastAction = `power:${event.puzzleId}`;
     effects.play('power');
-    hud.toast('POWER RESTORED — corridor lights online');
+    notify('POWER RESTORED — corridor lights online');
     persistProgress();
   });
 
@@ -241,9 +253,13 @@ export function boot(root: HTMLElement): GameHandle {
   /** Room tone steps back under a voice line so the transcript stays legible. */
   function playVoice(base: string, lineCount: number, panel: PanelHandle): void {
     ambience.setDucked(true);
+    music.setDucked(true);
     voice.play(base, lineCount, (index) => {
       panel.setActiveLine(index === null ? null : TRANSCRIPT_START + index);
-      if (index === null) ambience.setDucked(false);
+      if (index === null) {
+        ambience.setDucked(false);
+        music.setDucked(false);
+      }
     });
   }
 
@@ -330,6 +346,7 @@ export function boot(root: HTMLElement): GameHandle {
       hint: 'Press E or Return to continue.',
       actions: [{ label: 'Back', onSelect: closeInspect }],
     });
+    effects.play('open');
     if (item.evidenceId !== undefined) evidenceStore.collect(item.evidenceId);
     if (audio !== undefined) playVoice(audio.audioBase, audio.transcript.length, panel);
     else effects.play(item.evidenceId !== undefined ? 'paper' : 'tick');
@@ -342,6 +359,7 @@ export function boot(root: HTMLElement): GameHandle {
     focus = next;
     voice.stop();
     hidePanel();
+    effects.play('close');
     input.requestLock();
     ambience.setActive(true);
     effects.setActive(true);
@@ -357,6 +375,7 @@ export function boot(root: HTMLElement): GameHandle {
     input.exitLock();
     ambience.setActive(false);
     setTarget(null);
+    effects.play('open');
     return true;
   }
 
@@ -395,6 +414,7 @@ export function boot(root: HTMLElement): GameHandle {
     if (next.mode === focus.mode) return;
     focus = next;
     hidePuzzlePanels();
+    effects.play('close');
     input.requestLock();
     ambience.setActive(true);
     effects.setActive(true);
@@ -476,6 +496,7 @@ export function boot(root: HTMLElement): GameHandle {
     hideJournalPanel();
     hideSettingsPanel();
     openPause();
+    effects.play('open');
   }
 
   function toggleJournal(): void {
@@ -492,11 +513,13 @@ export function boot(root: HTMLElement): GameHandle {
         objectives: () => objectiveStatuses(chapterProgress()),
         onClose: toggleJournal,
       });
+      effects.play('open');
       lastAction = 'journal';
       return;
     }
 
     hideJournalPanel();
+    effects.play('close');
     input.requestLock();
     ambience.setActive(true);
     effects.setActive(true);
@@ -565,11 +588,22 @@ export function boot(root: HTMLElement): GameHandle {
   };
   root.addEventListener('click', onUiClick);
 
+  // Browsers only allow audio after a gesture; the first one starts the score.
+  const onFirstGesture = (): void => {
+    music.start();
+    effects.setActive(true);
+    window.removeEventListener('pointerdown', onFirstGesture);
+    window.removeEventListener('keydown', onFirstGesture);
+  };
+  window.addEventListener('pointerdown', onFirstGesture);
+  window.addEventListener('keydown', onFirstGesture);
+
   const resize = (): void => {
     const width = root.clientWidth || window.innerWidth;
     const height = root.clientHeight || window.innerHeight;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
     renderer.setSize(width, height, false);
+    postFx.setSize(width, height, renderer.getPixelRatio());
     camera.aspect = width / Math.max(height, 1);
     camera.updateProjectionMatrix();
   };
@@ -585,6 +619,7 @@ export function boot(root: HTMLElement): GameHandle {
     input.dispose();
     ambience.dispose();
     effects.dispose();
+    music.dispose();
     voice.dispose();
     showOverlay(
       'Signal lost',
@@ -649,10 +684,16 @@ export function boot(root: HTMLElement): GameHandle {
     hudClock += delta;
     if (hudClock >= 0.2) {
       hudClock = 0;
-      hud.sync(objectiveStatuses(chapterProgress()), zoneAt(position.x, position.z));
+      const statuses = objectiveStatuses(chapterProgress());
+      const done = statuses.filter((item) => item.done).length;
+      // The first sync only records loaded progress; later gains are announced.
+      if (objectivesDone >= 0 && done > objectivesDone) notify('OBJECTIVE UPDATED');
+      objectivesDone = done;
+      hud.sync(statuses, zoneAt(position.x, position.z));
     }
 
-    renderer.render(world.scene, camera);
+    renderer.info.reset();
+    postFx.render(world.scene, camera, elapsed);
     debug?.frame(delta, {
       calls: renderer.info.render.calls,
       triangles: renderer.info.render.triangles,
@@ -704,21 +745,39 @@ export function boot(root: HTMLElement): GameHandle {
     });
   }
 
-  showTitle();
+  // Dev-only still camera for screenshots: ?shot=x,z,yaw,pitch skips the title
+  // screen and renders the powered facility from that pose.
+  const shot = import.meta.env.DEV
+    ? new URLSearchParams(window.location.search).get('shot')?.split(',').map(Number)
+    : undefined;
+  if (shot !== undefined && shot.length >= 3 && shot.every(Number.isFinite)) {
+    position = { x: shot[0] ?? position.x, z: shot[1] ?? position.z };
+    yaw = shot[2] ?? yaw;
+    pitch = shot[3] ?? 0;
+    world.setPowered(true);
+    applyCamera(camera, position, yaw, pitch, EYE_HEIGHT);
+    void world.ready.then(() => document.body.setAttribute('data-ready', '1'));
+  } else {
+    showTitle();
+  }
 
   return {
     dispose(): void {
       loop.stop();
       resizeObserver.disconnect();
+      postFx.dispose();
       window.removeEventListener('resize', resize);
       document.removeEventListener('visibilitychange', onVisibilityChange);
       canvas.removeEventListener('webglcontextlost', onContextLost);
       root.removeEventListener('click', onUiClick);
+      window.removeEventListener('pointerdown', onFirstGesture);
+      window.removeEventListener('keydown', onFirstGesture);
       input.dispose();
       debug?.dispose();
       hud.dispose();
       ambience.dispose();
       effects.dispose();
+      music.dispose();
       voice.dispose();
       hidePrompt();
       world.dispose();

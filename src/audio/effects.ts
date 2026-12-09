@@ -12,7 +12,17 @@ export type EffectName =
   | 'success'
   | 'failure'
   | 'power'
-  | 'signal';
+  | 'signal'
+  | 'notify'
+  | 'objective'
+  | 'open'
+  | 'close';
+
+/**
+ * Effects were written very quiet; this lifts the whole bus, and a compressor
+ * keeps stacked sounds from clipping.
+ */
+const OUTPUT_GAIN = 2.6;
 
 export interface SoundAt {
   readonly x: number;
@@ -45,9 +55,18 @@ export function createEffects(): Effects {
     } catch {
       return null;
     }
+    const limiter = context.createDynamicsCompressor();
+    limiter.threshold.value = -14;
+    limiter.knee.value = 8;
+    limiter.ratio.value = 6;
+    limiter.attack.value = 0.003;
+    limiter.release.value = 0.15;
+    const boost = context.createGain();
+    boost.gain.value = OUTPUT_GAIN;
+    boost.connect(limiter).connect(context.destination);
     const node = context.createGain();
     node.gain.value = volume;
-    node.connect(context.destination);
+    node.connect(boost);
     master = node;
     return context;
   }
@@ -139,11 +158,36 @@ export function createEffects(): Effects {
   }
 
   const recipes: Record<EffectName, (ctx: AudioContext, at: SoundAt | undefined) => void> = {
+    // Shoe on linoleum: a scuff in the mid range plus a heel knock, slightly
+    // varied so a walk does not sound like a metronome.
     step: (ctx, at) => {
-      hiss(ctx, 0.09, 380, 0.9, 0.1, at, 'lowpass');
-      tone(ctx, 74, 0.07, 'sine', 0.06, at, 52);
+      const vary = 0.85 + Math.random() * 0.3;
+      hiss(ctx, 0.07, 1100 * vary, 1.4, 0.16, at);
+      hiss(ctx, 0.11, 520 * vary, 0.9, 0.12, at, 'lowpass');
+      tone(ctx, 130 * vary, 0.06, 'triangle', 0.09, at, 80);
     },
-    click: (ctx, at) => tone(ctx, 1500, 0.04, 'square', 0.05, at, 420),
+    click: (ctx, at) => {
+      tone(ctx, 1800, 0.035, 'square', 0.05, at, 600);
+      tone(ctx, 240, 0.05, 'triangle', 0.08, at, 120);
+    },
+    notify: (ctx, at) => {
+      tone(ctx, 880, 0.18, 'sine', 0.1, at);
+      window.setTimeout(() => tone(ctx, 1318.5, 0.3, 'sine', 0.09, at), 110);
+    },
+    objective: (ctx, at) => {
+      tone(ctx, 392, 0.3, 'triangle', 0.1, at);
+      window.setTimeout(() => tone(ctx, 523.25, 0.3, 'triangle', 0.1, at), 140);
+      window.setTimeout(() => tone(ctx, 783.99, 0.6, 'sine', 0.09, at), 280);
+      hiss(ctx, 0.25, 3000, 0.8, 0.03, at);
+    },
+    open: (ctx, at) => {
+      hiss(ctx, 0.16, 2400, 0.9, 0.08, at);
+      tone(ctx, 300, 0.12, 'triangle', 0.07, at, 620);
+    },
+    close: (ctx, at) => {
+      hiss(ctx, 0.12, 1600, 0.9, 0.06, at);
+      tone(ctx, 560, 0.1, 'triangle', 0.06, at, 260);
+    },
     tick: (ctx, at) => tone(ctx, 2100, 0.03, 'sine', 0.045, at, 1600),
     static: (ctx, at) => {
       hiss(ctx, 0.45, 1700, 1.1, 0.14, at);

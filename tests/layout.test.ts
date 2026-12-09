@@ -6,12 +6,14 @@ import {
   collidersFor,
   zoneAt,
 } from '../src/content/chapter1/rooms';
+import { MODEL_SIZES, PROPS, propColliders, propFootprint } from '../src/content/chapter1/props';
 import type { Aabb, Vec2 } from '../src/core/geometry';
 import { isBlocked } from '../src/player/collision';
 import { PLAYER_RADIUS } from '../src/player/config';
 
 const RADIUS = PLAYER_RADIUS;
-const colliders: readonly Aabb[] = collidersFor(ROOM_BOXES);
+// Solid furniture models block the player exactly like solid boxes.
+const colliders: readonly Aabb[] = [...collidersFor(ROOM_BOXES), ...propColliders()];
 
 const STEP = 0.1;
 // Covers the reception, corridor, control room and both annexes.
@@ -146,6 +148,66 @@ describe('chapter 1 layout', () => {
         expect(overlap, `${item.id} intersects a solid box`).toBe(false);
       }
     }
+  });
+
+  it('keeps every floor prop inside a room, clear of every interactable', () => {
+    for (const prop of PROPS) {
+      const { width, depth } = propFootprint(prop);
+      // Inside the walk-test bounds, i.e. not lost outside the facility.
+      expect(prop.x - width / 2, prop.model).toBeGreaterThan(MIN_X);
+      expect(prop.x + width / 2, prop.model).toBeLessThan(MAX_X);
+      expect(prop.z - depth / 2, prop.model).toBeGreaterThan(MIN_Z);
+      expect(prop.z + depth / 2, prop.model).toBeLessThan(MAX_Z);
+      if (prop.solid !== true) continue;
+      for (const item of INTERACTABLES) {
+        const overlap =
+          Math.abs(prop.x - item.x) < (width + item.width) / 2 &&
+          Math.abs(prop.z - item.z) < (depth + item.depth) / 2 &&
+          // A clue resting on top of the furniture (a recorder on a desk) is fine.
+          item.y - item.height / 2 < MODEL_SIZES[prop.model][1] - 0.01;
+        expect(overlap, `${prop.model} covers ${item.id}`).toBe(false);
+      }
+    }
+  });
+
+  it('never lets two props, or a prop and a fixture, occupy the same space', () => {
+    // Touching is fine (a box stacked on a box, a lamp on a counter); a few
+    // millimetres of overlap is modelling noise, more is a visible clash.
+    const SLACK = 0.02;
+    interface Box3 {
+      readonly name: string;
+      readonly min: readonly [number, number, number];
+      readonly max: readonly [number, number, number];
+    }
+    const propBoxes: Box3[] = PROPS.map((prop, index) => {
+      const { width, depth } = propFootprint(prop);
+      const y = prop.y ?? 0;
+      return {
+        name: `${prop.model}#${index}`,
+        min: [prop.x - width / 2, y, prop.z - depth / 2],
+        max: [prop.x + width / 2, y + MODEL_SIZES[prop.model][1], prop.z + depth / 2],
+      };
+    });
+    const fixtureBoxes: Box3[] = ROOM_BOXES.map((box, index) => {
+      const bottom = (box.y ?? box.height / 2) - box.height / 2;
+      return {
+        name: `box#${index}@${box.x},${box.z}`,
+        min: [box.x - box.width / 2, bottom, box.z - box.depth / 2],
+        max: [box.x + box.width / 2, bottom + box.height, box.z + box.depth / 2],
+      };
+    });
+    const clash = (a: Box3, b: Box3): boolean =>
+      [0, 1, 2].every(
+        (axis) =>
+          Math.min(a.max[axis] ?? 0, b.max[axis] ?? 0) - Math.max(a.min[axis] ?? 0, b.min[axis] ?? 0) >
+          SLACK,
+      );
+    const clashes: string[] = [];
+    propBoxes.forEach((a, index) => {
+      for (const b of propBoxes.slice(index + 1)) if (clash(a, b)) clashes.push(`${a.name} x ${b.name}`);
+      for (const b of fixtureBoxes) if (clash(a, b)) clashes.push(`${a.name} x ${b.name}`);
+    });
+    expect(clashes).toEqual([]);
   });
 
   it('attaches the fuse puzzle to exactly one panel, in the corridor', () => {

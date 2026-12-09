@@ -8,7 +8,8 @@ export interface Ambience {
   dispose(): void;
 }
 
-const ACTIVE_GAIN = 0.025;
+/** Audible on laptop speakers; the old 0.025 was effectively silent. */
+const ACTIVE_GAIN = 0.07;
 
 /**
  * Procedural room tone: a filtered low hum, no assets. It carries atmosphere

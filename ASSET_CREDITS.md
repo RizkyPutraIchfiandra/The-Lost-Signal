@@ -1,10 +1,18 @@
 # Asset Credits
 
 ## Runtime assets
-- All geometry is procedural placeholder geometry generated in code.
-- All colours and materials are authored in source.
-- No textures or models are loaded from disk or network. The floor grid is a procedural canvas
-  texture drawn at runtime by `src/rendering/textures.ts`; it ships as code, not as an image file.
+- Room shells and fixtures (walls, counters, consoles, boards) are procedural boxes built in code.
+- Furniture and clutter are CC0 glTF models from Poly Haven (https://polyhaven.com, licence
+  CC0 1.0, https://polyhaven.com/license), stored in `public/models/<id>/`. The list of ids is
+  `MODELS` in `scripts/fetch-assets.mjs`; placements live in `src/content/chapter1/props.ts`.
+- Floor, concrete, wood, wood-panel, painted-metal and rust surfaces are CC0 1k PBR textures from
+  Poly Haven, stored in `public/textures/<id>/{diff,nor,rough}.jpg`. The list is `TEXTURES` in
+  `scripts/fetch-assets.mjs`.
+- Download or refresh both with `node scripts/fetch-assets.mjs` (about 83 MB).
+- The wallpaper and suspended tile ceiling are procedural canvas textures drawn at runtime by
+  `src/rendering/textures.ts`; they ship as code, not as image files.
+- Background music, room tone and all sound effects are synthesised at runtime with the Web Audio
+  API (`src/audio/music.ts`, `ambience.ts`, `effects.ts`). No audio files are used for them.
 - Recorded voice lines in `public/audio/*.mp3` are generated locally from
   `src/content/chapter1/narrative.ts` by `scripts/generate-voice.mjs`, using an installed en-US
   Windows `System.Speech` voice (Microsoft David Desktop on the authoring machine) and ffmpeg.
