@@ -152,6 +152,11 @@ export function showSettingsPanel(options: SettingsPanelOptions): void {
   back.className = 'panel__button';
   back.textContent = 'BACK';
   back.addEventListener('click', onClose);
+  panel.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    event.stopPropagation();
+    onClose();
+  });
 
   panel.append(title, volume, ambience, effects, mute, sensitivity, back);
   trapFocus(panel);

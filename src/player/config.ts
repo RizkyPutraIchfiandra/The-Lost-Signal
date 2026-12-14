@@ -1,4 +1,4 @@
-export const MAX_PIXEL_RATIO = 1;
+export const MAX_PIXEL_RATIO = 0.85;
 
 export const EYE_HEIGHT = 1.65;
 export const PLAYER_RADIUS = 0.35;

@@ -288,11 +288,15 @@ export function boot(root: HTMLElement): GameHandle {
     lastAction = 'reveal';
   }
 
-  function maybePresentReveal(): void {
-    if (revealSeen || chapterDone || focus.mode !== 'playing' || !chapterReady(chapterProgress())) {
+  function returnToPlay(): void {
+    // A pending pointer lock can land after the reveal has already opened.
+    if (!revealSeen && !chapterDone && chapterReady(chapterProgress())) {
+      presentReveal();
       return;
     }
-    presentReveal();
+    input.requestLock();
+    ambience.setActive(true);
+    effects.setActive(true);
   }
 
   /** The reveal closes into an end card; the end card closes back into play. */
@@ -316,9 +320,7 @@ export function boot(root: HTMLElement): GameHandle {
     focus = next;
     revealSeen = true;
     hidePanel();
-    input.requestLock();
-    ambience.setActive(true);
-    effects.setActive(true);
+    returnToPlay();
     lastAction = 'chapter-end';
   }
 
@@ -360,11 +362,8 @@ export function boot(root: HTMLElement): GameHandle {
     voice.stop();
     hidePanel();
     effects.play('close');
-    input.requestLock();
-    ambience.setActive(true);
-    effects.setActive(true);
     lastAction = 'closed';
-    maybePresentReveal();
+    returnToPlay();
   }
 
   /** Both puzzles share one focus mode, so one guard serves both. */
@@ -415,11 +414,8 @@ export function boot(root: HTMLElement): GameHandle {
     focus = next;
     hidePuzzlePanels();
     effects.play('close');
-    input.requestLock();
-    ambience.setActive(true);
-    effects.setActive(true);
     lastAction = 'closed';
-    maybePresentReveal();
+    returnToPlay();
   }
 
   function playOpening(panel: PanelHandle): void {
@@ -439,13 +435,11 @@ export function boot(root: HTMLElement): GameHandle {
     voice.stop();
     hideSettingsPanel();
     hidePanel();
-    input.requestLock();
-    ambience.setActive(true);
-    effects.setActive(true);
-    maybePresentReveal();
+    returnToPlay();
   }
 
   function openSettings(returnTo: 'pause' | 'title' = 'pause'): void {
+    voice.stop();
     hidePanel();
     showSettingsPanel({
       settings,
@@ -470,20 +464,13 @@ export function boot(root: HTMLElement): GameHandle {
       hint: note ?? 'Progress saves automatically after each discovery.',
       actions: [
         { label: 'Resume', onSelect: requestResume },
-        { label: 'Settings', onSelect: openSettings },
+        { label: 'Settings', onSelect: () => openSettings('pause') },
         { label: 'Main Menu', onSelect: showTitle },
       ],
     });
   }
 
   function pause(): void {
-    // Esc inside settings steps back to the pause menu instead of doing nothing.
-    if (focus.mode === 'paused' && document.getElementById('ui-settings') !== null) {
-      hideSettingsPanel();
-      openPause();
-      return;
-    }
-
     const next = reduceFocus(focus, 'pause');
     if (next.mode === focus.mode) return;
     focus = next;
@@ -520,11 +507,8 @@ export function boot(root: HTMLElement): GameHandle {
 
     hideJournalPanel();
     effects.play('close');
-    input.requestLock();
-    ambience.setActive(true);
-    effects.setActive(true);
     lastAction = 'closed';
-    maybePresentReveal();
+    returnToPlay();
   }
 
   const input = createInput(canvas, {
@@ -693,7 +677,7 @@ export function boot(root: HTMLElement): GameHandle {
     }
 
     renderer.info.reset();
-    postFx.render(world.scene, camera, elapsed);
+    postFx.render();
     debug?.frame(delta, {
       calls: renderer.info.render.calls,
       triangles: renderer.info.render.triangles,
@@ -708,9 +692,8 @@ export function boot(root: HTMLElement): GameHandle {
   // Attached after the loop exists so the handler can never observe a TDZ.
   canvas.addEventListener('webglcontextlost', onContextLost);
 
-  const hasSave = loadEvidenceSave(storage) !== null || loadProgressSave(storage) !== null;
-
   function showTitle(): void {
+    const hasSave = loadEvidenceSave(storage) !== null || loadProgressSave(storage) !== null;
     focus = { mode: 'paused' };
     input.exitLock();
     ambience.setActive(false);
@@ -733,7 +716,7 @@ export function boot(root: HTMLElement): GameHandle {
         hasSave
           ? { label: 'Continue', onSelect: requestResume }
           : { label: 'Begin', onSelect: requestResume },
-        { label: 'New Game', onSelect: newGame },
+        ...(hasSave ? [{ label: 'New Game', onSelect: newGame }] : []),
         { label: 'Settings', onSelect: () => openSettings('title') },
         {
           label: 'Listen',
@@ -743,6 +726,7 @@ export function boot(root: HTMLElement): GameHandle {
         },
       ],
     });
+    titlePanel.element.classList.add('panel--title');
   }
 
   // Dev-only still camera for screenshots: ?shot=x,z,yaw,pitch skips the title

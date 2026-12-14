@@ -670,15 +670,14 @@ body {
 
 /* --- Cinematic panel treatment --------------------------------------- */
 .panel {
-  background:
-    radial-gradient(ellipse at 50% 38%, rgba(12, 18, 25, 0.9) 0%, rgba(3, 5, 8, 0.97) 72%),
-    linear-gradient(180deg, rgba(9, 14, 20, 0.9), rgba(3, 5, 8, 0.98));
+  overflow-y: auto;
+  background: rgba(3, 7, 11, 0.94);
 }
 
 .panel__title {
   font-size: 1rem;
   letter-spacing: 0.5em;
-  text-shadow: 0 0 26px rgba(143, 179, 201, 0.35);
+  text-shadow: 0 0 18px rgba(143, 179, 201, 0.3);
 }
 
 .panel__title::after {
@@ -726,12 +725,7 @@ body {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background:
-    repeating-linear-gradient(0deg, rgba(143, 179, 201, 0.035) 0 1px, transparent 1px 3px),
-    linear-gradient(180deg, transparent 0%, rgba(143, 179, 201, 0.06) 50%, transparent 100%);
-  background-size: 100% 100%, 100% 30%;
-  background-repeat: repeat, no-repeat;
-  animation: monitor-sweep 7s linear infinite;
+  background: repeating-linear-gradient(0deg, rgba(143, 179, 201, 0.025) 0 1px, transparent 1px 4px);
 }
 
 @keyframes monitor-sweep {
@@ -753,7 +747,7 @@ body {
   text-shadow:
     0 0 18px rgba(143, 179, 201, 0.55),
     0 0 42px rgba(143, 179, 201, 0.25);
-  animation: title-flicker 6s steps(1) infinite;
+  animation: none;
 }
 
 @keyframes title-flicker {
@@ -798,8 +792,7 @@ body {
   background: rgba(6, 10, 14, 0.62);
   border-color: rgba(217, 178, 106, 0.45);
   border-radius: 3px;
-  backdrop-filter: blur(6px);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.36);
 }
 
 .prompt__key {
@@ -811,6 +804,46 @@ body {
 .hud__zone,
 .hud__objective {
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+}
+
+.panel--title {
+  gap: 0.65rem;
+  padding: clamp(1.25rem, 5vh, 3rem) 1.5rem;
+  background: radial-gradient(ellipse at 50% 38%, rgba(17, 27, 36, 0.96), rgba(3, 7, 11, 0.98) 68%);
+}
+
+.panel--title .panel__title {
+  margin-bottom: 0.8rem;
+  font-size: clamp(1.5rem, 4vw, 2.6rem);
+  letter-spacing: 0.24em;
+}
+
+.panel--title .panel__line {
+  max-width: min(90vw, 36rem);
+  font-size: clamp(0.78rem, 1.5vw, 0.94rem);
+}
+
+.panel--title .panel__line:first-of-type {
+  margin-bottom: 0.4rem;
+  color: #e0c796;
+  letter-spacing: 0.1em;
+}
+
+.panel--title .panel__hint {
+  margin-top: 0.25rem;
+}
+
+.panel--title .panel__button {
+  width: min(16rem, 82vw);
+  margin-top: 0.35rem;
+  padding: 0.7rem 1.4rem;
+  letter-spacing: 0.18em;
+}
+
+@media (max-height: 680px) {
+  .panel--title {
+    justify-content: flex-start;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
